@@ -18,6 +18,8 @@ export interface Props {
   pizza?: boolean;
   /** Keep the page out of search results, as for the not-found page. */
   noindex?: boolean;
+  /** A page of words on cream paper, in the brand's colours, rather than the pizza's dark. */
+  paper?: boolean;
 }
 
 const defaultTitle = 'Perpetual Pizza | The never ending digital pizza';
@@ -81,6 +83,7 @@ const {
   pageType = 'WebPage',
   pizza = false,
   noindex = false,
+  paper = false,
   coverAlt = cover
     ? 'A pepperoni and mushroom pizza sitting on a bigger pizza, with a smaller pizza at its centre'
     : 'The Perpetual Pizza logo beside a red starburst reading never ending pizza, above a blue checkered wave',
@@ -161,7 +164,7 @@ structuredData['@graph'].push({
     {pizza && textures.map((href) => <link rel="preload" as="image" type="image/avif" href={href} />)}
     {pizza && <link rel="preload" as="image" href="/pizza/env.webp" />}
   </head>
-  <body class:list={{ page: !pizza }}>
+  <body class:list={{ page: !pizza, paper }}>
     <LogoSprite />
     <slot />
   </body>
@@ -208,12 +211,33 @@ structuredData['@graph'].push({
     --primary: #123be0;
     --cream: #f5ebd7;
     --accent: #f05235;
+    /*
+     * What the loading screen and the pages of words are painted with. Styles use these names
+     * only; dark mode swaps the values below, so nothing else needs a dark version.
+     */
+    --paper: var(--cream); /* the page */
+    --surface: #fbf5ea; /* cards, a shade lighter than the page */
+    --ink: #0c1f82; /* running text */
+    --heading: var(--primary); /* headings, links and the logo */
+    --muted: #0c1f82b0; /* quieter text */
+    --line: #123be026; /* hairlines and card edges */
     /* Whites of three strengths: quiet text, a faint fill, and a stronger fill or hairline. */
     --dim: #fffa;
     --tint: #ffffff12;
     --tint-2: #ffffff24;
     --edge: #ffffff1f;
     --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #1c1c1e;
+      --surface: #27272a;
+      --ink: #e8e1d2;
+      --heading: var(--cream);
+      --muted: #e8e1d2a6;
+      --line: #f5ebd724;
+    }
   }
 
   * {
@@ -247,5 +271,12 @@ structuredData['@graph'].push({
     width: auto;
     height: auto;
     overflow: visible;
+  }
+
+  /* A page of words: painted from the tokens above, so it follows light and dark mode. */
+  body.paper {
+    background: var(--paper);
+    color: var(--ink);
+    color-scheme: light dark;
   }
 </style>
