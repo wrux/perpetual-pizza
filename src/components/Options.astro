@@ -190,6 +190,25 @@ const tabs = [
     pointer-events: none;
   }
 
+  /* All but the logo, which stays at half strength so the pizza always carries its name. */
+  .topbar > *,
+  .brand > * {
+    transition: opacity 0.4s;
+  }
+
+  .is-idle .topbar {
+    opacity: 1;
+  }
+
+  .is-idle .topbar > :not(.brand),
+  .is-idle .brand > :not(svg) {
+    opacity: 0;
+  }
+
+  .is-idle .brand svg {
+    opacity: 0.5;
+  }
+
   .is-fullscreen :is(.chrome, .dock) {
     display: none;
   }
