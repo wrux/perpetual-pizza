@@ -28,13 +28,9 @@ import Wordmark from './Wordmark.astro';
     place-content: center;
     justify-items: center;
     gap: 1.25rem;
-    /* Light by default: cream paper, cobalt ink. */
-    --paper: var(--cream);
-    --ink: var(--primary);
-    --ink-soft: #123be033;
-    --ink-text: #0a1f78;
+    /* Painted from the page's tokens, so it is cream and cobalt in light mode, grey and cream in dark. */
     background: var(--paper);
-    color: var(--ink);
+    color: var(--heading);
     transition:
       opacity 0.5s,
       visibility 0s 0.5s;
@@ -57,12 +53,12 @@ import Wordmark from './Wordmark.astro';
     width: 9rem;
     height: 2px;
     border-radius: 1px;
-    background: var(--ink-soft);
+    background: var(--line);
     overflow: hidden;
   }
 
   .loading div div {
-    background: var(--ink);
+    background: var(--heading);
     transform: scaleX(0);
     transform-origin: left;
     transition: transform 0.3s;
@@ -73,7 +69,7 @@ import Wordmark from './Wordmark.astro';
     font-size: 0.8rem;
     font-weight: 500;
     letter-spacing: 0.02em;
-    color: var(--ink);
+    color: var(--heading);
   }
 
   /* Shown only when the pizza can't be drawn. */
@@ -85,7 +81,7 @@ import Wordmark from './Wordmark.astro';
     text-align: center;
     font-size: 0.9rem;
     line-height: 1.55;
-    color: var(--ink-text);
+    color: var(--ink);
   }
 
   .loading .fallback p {
@@ -99,7 +95,7 @@ import Wordmark from './Wordmark.astro';
   }
 
   .loading .fallback a {
-    color: var(--ink);
+    color: var(--heading);
     font-weight: 600;
     text-underline-offset: 0.2em;
   }
@@ -115,16 +111,6 @@ import Wordmark from './Wordmark.astro';
 
   .loading.failed svg {
     animation: none;
-  }
-
-  /* Dark: a neutral dark grey, with the logo in cream. */
-  @media (prefers-color-scheme: dark) {
-    .loading {
-      --paper: #1c1c1e;
-      --ink: var(--cream);
-      --ink-soft: #f5ebd72e;
-      --ink-text: #f5ebd7d9;
-    }
   }
 
   @keyframes breathe {

@@ -18,9 +18,10 @@ export interface Props {
   pizza?: boolean;
   /** Keep the page out of search results, as for the not-found page. */
   noindex?: boolean;
+  /** A page of words on cream paper, in the brand's colours, rather than the pizza's dark. */
+  paper?: boolean;
 }
 
-const defaultCover = '/cover.jpg';
 const defaultTitle = 'Perpetual Pizza | The never ending digital pizza';
 const defaultDescription =
   'Perpetual Pizza is a never ending digital pizza that zooms in forever. Choose the toppings, speed and look. A web toy by Callum Bonnyman (wrux).';
@@ -62,7 +63,7 @@ const structuredData: { '@context': string; '@graph': Record<string, unknown>[] 
       applicationCategory: 'EntertainmentApplication',
       operatingSystem: 'Any web browser with WebGL2',
       isAccessibleForFree: true,
-      image: `${siteUrl}/cover.jpg`,
+      image: `${siteUrl}/og-square.jpg`,
       author: { '@id': author['@id'] },
       isPartOf: { '@id': `${siteUrl}/#website` },
       codeRepository: 'https://github.com/wrux/perpetual-pizza',
@@ -74,7 +75,7 @@ const structuredData: { '@context': string; '@graph': Record<string, unknown>[] 
 const textures = [photos.crust, photos.cheeseDetail, ...Object.values(photos.toppings).map((sheet) => sheet.file)].filter(Boolean);
 
 const {
-  cover = defaultCover,
+  cover,
   coverSize = 1080,
   description = defaultDescription,
   title = defaultTitle,
@@ -82,8 +83,24 @@ const {
   pageType = 'WebPage',
   pizza = false,
   noindex = false,
-  coverAlt = 'A pepperoni and mushroom pizza sitting on a bigger pizza, with a smaller pizza at its centre',
+  paper = false,
+  coverAlt = cover
+    ? 'A pepperoni and mushroom pizza sitting on a bigger pizza, with a smaller pizza at its centre'
+    : 'The Perpetual Pizza logo over a pizza with a smaller pizza at its centre, with the words: the never ending digital pizza',
 } = Astro.props;
+
+/*
+ * The pictures shown when a link is shared, drawn by tools/brand/sharing-images.cjs. A page with a
+ * cover of its own uses that; otherwise there is a wide one for most apps, a square one for those
+ * that show a small thumbnail, and a 2:1 one for X.
+ */
+const shared = cover
+  ? [{ file: cover, width: coverSize, height: coverSize }]
+  : [
+      { file: '/og-wide.jpg', width: 1200, height: 630 },
+      { file: '/og-square.jpg', width: 1200, height: 1200 },
+    ];
+const sharedOnX = cover ?? '/og-x.jpg';
 
 const pageUrl = `${siteUrl}${path}`;
 structuredData['@graph'].push({
@@ -126,20 +143,28 @@ structuredData['@graph'].push({
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Perpetual Pizza" />
-    <meta property="og:image:width" content={String(coverSize)} />
-    <meta property="og:image:height" content={String(coverSize)} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={pageUrl} />
-    <meta property="og:image" content={new URL(cover, siteUrl).href} />
-    <meta property="og:image:alt" content={coverAlt} />
+    {
+      shared.map(({ file, width, height }) => (
+        <>
+          <meta property="og:image" content={new URL(file, siteUrl).href} />
+          <meta property="og:image:width" content={String(width)} />
+          <meta property="og:image:height" content={String(height)} />
+          <meta property="og:image:alt" content={coverAlt} />
+        </>
+      ))
+    }
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={new URL(sharedOnX, siteUrl).href} />
+    <meta name="twitter:image:alt" content={coverAlt} />
     <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
 
     {pizza && textures.map((href) => <link rel="preload" as="image" type="image/avif" href={href} />)}
     {pizza && <link rel="preload" as="image" href="/pizza/env.webp" />}
   </head>
-  <body class:list={{ page: !pizza }}>
+  <body class:list={{ page: !pizza, paper }}>
     <LogoSprite />
     <slot />
   </body>
@@ -186,12 +211,33 @@ structuredData['@graph'].push({
     --primary: #123be0;
     --cream: #f5ebd7;
     --accent: #f05235;
+    /*
+     * What the loading screen and the pages of words are painted with. Styles use these names
+     * only; dark mode swaps the values below, so nothing else needs a dark version.
+     */
+    --paper: var(--cream); /* the page */
+    --surface: #fbf5ea; /* cards, a shade lighter than the page */
+    --ink: #0c1f82; /* running text */
+    --heading: var(--primary); /* headings, links and the logo */
+    --muted: #0c1f82b0; /* quieter text */
+    --line: #123be026; /* hairlines and card edges */
     /* Whites of three strengths: quiet text, a faint fill, and a stronger fill or hairline. */
     --dim: #fffa;
     --tint: #ffffff12;
     --tint-2: #ffffff24;
     --edge: #ffffff1f;
     --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #1c1c1e;
+      --surface: #27272a;
+      --ink: #e8e1d2;
+      --heading: var(--cream);
+      --muted: #e8e1d2a6;
+      --line: #f5ebd724;
+    }
   }
 
   * {
@@ -225,5 +271,12 @@ structuredData['@graph'].push({
     width: auto;
     height: auto;
     overflow: visible;
+  }
+
+  /* A page of words: painted from the tokens above, so it follows light and dark mode. */
+  body.paper {
+    background: var(--paper);
+    color: var(--ink);
+    color-scheme: light dark;
   }
 </style>

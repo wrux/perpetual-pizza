@@ -1,55 +1,137 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Logo from '../components/Logo.astro';
+import Wordmark from '../components/Wordmark.astro';
+
+// A four-pointed sparkle, as an SVG path around its own centre.
+const sparkle = 'M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10z';
 ---
 
-<Layout title="Page not found | Perpetual Pizza" description="This page doesn't exist." path="/404" noindex>
+<Layout title="Page not found | Perpetual Pizza" description="This page doesn't exist." path="/404" noindex paper>
   <main class="lost">
-    <Logo />
+    <a class="home" href="/" aria-label="Perpetual Pizza, home"><Wordmark /></a>
+    <p class="code" aria-hidden="true">
+      <svg viewBox="-10 -10 20 20"><path d={sparkle}></path></svg>
+      404
+      <svg viewBox="-10 -10 20 20"><path d={sparkle}></path></svg>
+    </p>
     <h1>This slice has been eaten</h1>
     <p>There's nothing at this address. The pizza is still spinning on the homepage.</p>
-    <p class="links"><a href="/">Back to the pizza</a> <a href="/about">About Perpetual Pizza</a></p>
+    <p class="links">
+      <a class="button" href="/">Back to the pizza</a>
+      <a class="button ghost" href="/about">About Perpetual Pizza</a>
+    </p>
   </main>
+  <div class="checkers" aria-hidden="true"></div>
 </Layout>
 
 <style>
+  /* Painted from the tokens on :root, like the About page, so it follows light and dark mode. */
   .lost {
+    --round: ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', system-ui, sans-serif;
     display: grid;
     place-content: center;
     justify-items: center;
-    gap: 0.75rem;
-    min-height: 100vh;
-    min-height: 100dvh;
-    padding: 2rem 1rem;
+    gap: 0.9rem;
+    min-height: calc(100vh - 3rem);
+    min-height: calc(100dvh - 3rem);
+    padding: 2.5rem 1.25rem;
     text-align: center;
   }
 
-  .lost :global(svg) {
-    width: 4rem;
+  .home {
+    color: var(--heading);
+  }
+
+  .home :global(svg) {
+    display: block;
+    width: min(15rem, 62vw);
+  }
+
+  /* The number, big and tomato, with a sparkle either side. */
+  .code {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 1rem 0 0;
+    color: var(--accent);
+    font: italic 900 clamp(4rem, 18vw, 7rem) / 0.9 var(--round);
+    letter-spacing: -0.02em;
+    transform: rotate(-4deg);
+  }
+
+  .code svg {
+    width: 0.32em;
+    fill: var(--heading);
+  }
+
+  .code svg:last-child {
+    width: 0.2em;
+    align-self: flex-start;
   }
 
   h1 {
-    margin: 0.5rem 0 0;
-    font-size: 1.6rem;
-    line-height: 1.2;
+    margin: 0;
+    color: var(--heading);
+    font: italic 900 clamp(1.7rem, 5.5vw, 2.6rem) / 1.05 var(--round);
+    text-transform: uppercase;
+    text-wrap: balance;
   }
 
   p {
+    max-width: 26rem;
     margin: 0;
-    color: #fffb;
   }
 
   .links {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0.5rem 1.25rem;
-    margin-top: 0.5rem;
+    gap: 0.9rem;
+    max-width: none;
+    margin-top: 1rem;
   }
 
-  a {
-    color: #fff;
-    font-weight: 600;
-    text-underline-offset: 0.2em;
+  .button {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.65rem 1.35rem;
+    border: 1px solid var(--primary);
+    border-radius: 5rem;
+    background: var(--primary);
+    color: var(--cream);
+    font: italic 800 1rem/1.2 var(--round);
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      transform 0.15s var(--ease),
+      filter 0.15s;
+  }
+
+  .button:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.12);
+  }
+
+  .button.ghost {
+    border-color: var(--line);
+    background: none;
+    color: var(--heading);
+  }
+
+  .button.ghost:hover {
+    border-color: var(--heading);
+    filter: none;
+  }
+
+  /* Two rows of squares along the bottom, as on the side of the box. */
+  .checkers {
+    height: 3rem;
+    background: repeating-conic-gradient(var(--primary) 0 25%, #0000 0 50%) 0 0 / 3rem 3rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .button {
+      transition: none;
+    }
   }
 </style>
