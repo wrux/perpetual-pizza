@@ -244,7 +244,7 @@ const heroAlt =
   .about-page,
   .top,
   .foot {
-    --crust: #f3bf74;
+    --crust: var(--accent);
     --text: #fffd;
     --muted: #fff9;
     --line: #ffffff1a;
@@ -258,8 +258,8 @@ const heroAlt =
     z-index: -1;
     height: 52rem;
     background:
-      radial-gradient(60% 50% at 75% 18%, #d0000038, transparent 70%),
-      radial-gradient(50% 45% at 15% 0%, #e7a54f1f, transparent 70%);
+      radial-gradient(60% 50% at 75% 18%, #123be038, transparent 70%),
+      radial-gradient(50% 45% at 15% 0%, #f052351f, transparent 70%);
     pointer-events: none;
   }
 
@@ -303,7 +303,7 @@ const heroAlt =
     border: 1px solid transparent;
     border-radius: 5rem;
     background: var(--primary);
-    box-shadow: 0 6px 24px #d0000059;
+    box-shadow: 0 6px 24px #123be059;
     color: #fff;
     font-weight: 700;
     text-decoration: none;
@@ -314,7 +314,7 @@ const heroAlt =
   }
 
   .button:hover {
-    background: #e41212;
+    background: #2f55ee;
     transform: translateY(-1px);
   }
 
@@ -402,7 +402,7 @@ const heroAlt =
     box-shadow:
       0 0 0 1px #ffffff1a,
       0 0 0 12px #ffffff08,
-      0 30px 80px #d0000040,
+      0 30px 80px #123be040,
       0 20px 50px #0008;
   }
 
@@ -510,7 +510,7 @@ const heroAlt =
     margin-bottom: 0.4rem;
     padding: 0.45rem;
     border-radius: 0.7rem;
-    background: #d0000026;
+    background: #123be026;
     fill: none;
     stroke: var(--crust);
     stroke-width: 2;
@@ -712,7 +712,7 @@ const heroAlt =
     border: 1px solid var(--line);
     border-radius: 2rem;
     background:
-      radial-gradient(70% 90% at 50% 0%, #d0000033, transparent 70%),
+      radial-gradient(70% 90% at 50% 0%, #123be033, transparent 70%),
       #ffffff06;
     text-align: center;
   }

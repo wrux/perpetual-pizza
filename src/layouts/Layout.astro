@@ -120,7 +120,7 @@ structuredData['@graph'].push({
     <link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <meta name="theme-color" content="#d00000" />
+    <meta name="theme-color" content="#123be0" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Perpetual Pizza" />
@@ -134,6 +134,7 @@ structuredData['@graph'].push({
     <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
 
+    {pizza && <link rel="preload" as="image" type="image/avif" href="/pizza/box.avif" fetchpriority="high" />}
     {pizza && textures.map((href) => <link rel="preload" as="image" type="image/avif" href={href} />)}
     {pizza && <link rel="preload" as="image" href="/pizza/env.webp" />}
   </head>
@@ -180,7 +181,10 @@ structuredData['@graph'].push({
 
 <style is:global>
   :root {
-    --primary: #d00000;
+    /* The brand: electric cobalt, pizza cream and tomato red. */
+    --primary: #123be0;
+    --cream: #f5ebd7;
+    --accent: #f05235;
     /* Whites of three strengths: quiet text, a faint fill, and a stronger fill or hairline. */
     --dim: #fffa;
     --tint: #ffffff12;
