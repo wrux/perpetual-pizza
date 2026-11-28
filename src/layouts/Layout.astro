@@ -120,7 +120,9 @@ structuredData['@graph'].push({
     <link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <meta name="theme-color" content="#d00000" />
+    <!-- The browser's bars take the loading screen's colour: cream in light mode, dark grey in dark. -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5ebd7" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1c1e" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Perpetual Pizza" />
@@ -180,7 +182,10 @@ structuredData['@graph'].push({
 
 <style is:global>
   :root {
-    --primary: #d00000;
+    /* The brand: electric cobalt, pizza cream and tomato red. */
+    --primary: #123be0;
+    --cream: #f5ebd7;
+    --accent: #f05235;
     /* Whites of three strengths: quiet text, a faint fill, and a stronger fill or hairline. */
     --dim: #fffa;
     --tint: #ffffff12;

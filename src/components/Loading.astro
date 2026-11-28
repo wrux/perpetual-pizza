@@ -1,9 +1,9 @@
 ---
-import Logo from './Logo.astro';
+import Wordmark from './Wordmark.astro';
 ---
 
 <div id="loading" class="loading" role="status" aria-live="polite">
-  <Logo />
+  <Wordmark />
   <div aria-hidden="true"><div data-bar></div></div>
   <p data-caption>Preheating the oven</p>
   <section class="fallback" aria-label="About this page">
@@ -28,7 +28,13 @@ import Logo from './Logo.astro';
     place-content: center;
     justify-items: center;
     gap: 1.25rem;
-    background: #140802;
+    /* Light by default: cream paper, cobalt ink. */
+    --paper: var(--cream);
+    --ink: var(--primary);
+    --ink-soft: #123be033;
+    --ink-text: #0a1f78;
+    background: var(--paper);
+    color: var(--ink);
     transition:
       opacity 0.5s,
       visibility 0s 0.5s;
@@ -42,7 +48,7 @@ import Logo from './Logo.astro';
 
   /* A transform animation keeps running on the compositor while the main thread paints textures. */
   .loading svg {
-    width: 3.5rem;
+    width: min(17rem, 66vw);
     animation: breathe 1.6s ease-in-out infinite;
   }
 
@@ -51,12 +57,12 @@ import Logo from './Logo.astro';
     width: 9rem;
     height: 2px;
     border-radius: 1px;
-    background: #fff2;
+    background: var(--ink-soft);
     overflow: hidden;
   }
 
   .loading div div {
-    background: #fff;
+    background: var(--ink);
     transform: scaleX(0);
     transform-origin: left;
     transition: transform 0.3s;
@@ -67,7 +73,7 @@ import Logo from './Logo.astro';
     font-size: 0.8rem;
     font-weight: 500;
     letter-spacing: 0.02em;
-    color: #fff9;
+    color: var(--ink);
   }
 
   /* Shown only when the pizza can't be drawn. */
@@ -79,7 +85,7 @@ import Logo from './Logo.astro';
     text-align: center;
     font-size: 0.9rem;
     line-height: 1.55;
-    color: #fffc;
+    color: var(--ink-text);
   }
 
   .loading .fallback p {
@@ -93,7 +99,7 @@ import Logo from './Logo.astro';
   }
 
   .loading .fallback a {
-    color: #fff;
+    color: var(--ink);
     font-weight: 600;
     text-underline-offset: 0.2em;
   }
@@ -111,9 +117,19 @@ import Logo from './Logo.astro';
     animation: none;
   }
 
+  /* Dark: a neutral dark grey, with the logo in cream. */
+  @media (prefers-color-scheme: dark) {
+    .loading {
+      --paper: #1c1c1e;
+      --ink: var(--cream);
+      --ink-soft: #f5ebd72e;
+      --ink-text: #f5ebd7d9;
+    }
+  }
+
   @keyframes breathe {
     50% {
-      transform: scale(1.08);
+      transform: scale(1.04);
     }
   }
 

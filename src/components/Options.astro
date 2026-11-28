@@ -1,5 +1,5 @@
 ---
-import Logo from './Logo.astro';
+import Wordmark from './Wordmark.astro';
 import { EFFECTS, effectLabels } from '../scripts/effects';
 
 const tabs = [
@@ -11,12 +11,9 @@ const tabs = [
 ---
 
 <div class="chrome topbar">
-  <a class="glass brand" href="https://wrux.com" rel="author" title="Made by wrux.com">
-    <Logo />
-    <span>
-      <b>Perpetual Pizza</b>
-      <small>by wrux.com</small>
-    </span>
+  <a class="brand" href="https://wrux.com" rel="author" title="Made by wrux.com">
+    <Wordmark />
+    <span class="visually-hidden">, made by wrux.com</span>
   </a>
 
   <nav class="glass toolbar" aria-label="Page controls">
@@ -229,54 +226,21 @@ const tabs = [
     pointer-events: auto;
   }
 
+  /* The logo, small, straight on the pizza: a shadow under it keeps it readable over any topping. */
   .brand {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-    min-width: 0;
-    padding: 0.4rem 1rem 0.4rem 0.45rem;
-    color: #fff;
-    line-height: 1.15;
-    text-decoration: none;
-    transition:
-      background 0.25s,
-      border-color 0.25s;
-  }
-
-  .brand:is(:hover, :focus-visible) {
-    background: #140802b8;
-    border-color: #fff4;
+    color: var(--cream);
   }
 
   .brand svg {
-    flex: none;
-    width: 2.3rem;
-    filter: drop-shadow(0 1px 2px #0005);
-  }
-
-  .brand span {
-    min-width: 0;
-  }
-
-  .brand b {
     display: block;
-    overflow: hidden;
-    font-size: 0.95rem;
-    font-weight: 800;
-    letter-spacing: 0.01em;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    width: 6.5rem;
+    /* A tight dark edge, then a wider soft shadow. */
+    filter: drop-shadow(0 1px 1px #000a) drop-shadow(0 3px 10px #0009);
+    transition: transform 0.25s var(--ease);
   }
 
-  .brand small {
-    display: block;
-    font-size: 0.68rem;
-    letter-spacing: 0.02em;
-    color: var(--dim);
-  }
-
-  .brand:hover small {
-    color: #fff;
+  .brand:is(:hover, :focus-visible) svg {
+    transform: scale(1.04);
   }
 
   .toolbar {
@@ -868,22 +832,8 @@ const tabs = [
   }
 
   @media (max-width: 520px) {
-    .brand small {
-      display: none;
-    }
-
-    .brand {
-      padding-right: 0.9rem;
-    }
-  }
-
-  @media (max-width: 360px) {
-    .brand span {
-      display: none;
-    }
-
-    .brand {
-      padding: 0.3rem;
+    .brand svg {
+      width: 5.5rem;
     }
   }
 

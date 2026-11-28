@@ -1,5 +1,17 @@
 ---
-/** The pizza mark's drawing, kept once in the page. Logo.astro shows it wherever it is wanted. */
+/**
+ * The site's drawings, kept once in the page: the round pizza mark (Logo.astro) and the
+ * Perpetual Pizza logo (Wordmark.astro).
+ */
+import source from '../assets/perpetual-pizza-logo.svg?raw';
+
+// The logo file as a symbol: its blue becomes the text colour, so one copy serves light and dark,
+// and its ids get a prefix so they can't clash with anything else in the page.
+const wordmark = source
+  .replace(/^[\s\S]*?<svg[^>]*>/, '')
+  .replace(/<\/svg>\s*$/, '')
+  .replaceAll('#123be0', 'currentColor')
+  .replace(/\b(id="|href="#|url\(#)/g, '$1pp-');
 ---
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -10,4 +22,5 @@
   <defs><circle id="p" r="27" fill="#a51f1a" stroke="#7f1511" stroke-width="3" stroke-opacity="0.6"/></defs>
   <g fill="#c93b2c"><g transform="translate(222 160) rotate(-18) scale(1.02 1)"><use href="#p"/><circle cx="5" cy="16" r="3.2"/><circle cx="-7" cy="-4" r="3"/><circle cx="-15" cy="-1" r="2.3"/><circle cx="-12" cy="-14" r="3.2"/><circle cx="-12" cy="-8" r="2.6"/><circle cx="12" cy="-13" r="2.7"/></g><g transform="translate(292 154) rotate(2) scale(1.04 1)"><use href="#p"/><circle cx="10" cy="12" r="2.4"/><circle cx="-3" cy="-5" r="3.3"/><circle cx="15" cy="-11" r="2.3"/><circle cx="-9" cy="-9" r="2.7"/><circle cx="3" cy="-8" r="2"/><circle cx="-3" cy="-4" r="2.8"/></g><g transform="translate(160 222) rotate(18) scale(1.02 1)"><use href="#p"/><circle cx="0" cy="4" r="3"/><circle cx="-14" cy="13" r="3.2"/><circle cx="12" cy="10" r="2.6"/><circle cx="-3" cy="-13" r="3"/><circle cx="-14" cy="-14" r="2.3"/><circle cx="-11" cy="-5" r="2.1"/></g><g transform="translate(232 222) rotate(-20) scale(0.94 1)"><use href="#p"/><circle cx="-13" cy="-4" r="2"/><circle cx="12" cy="4" r="2.2"/><circle cx="-8" cy="-5" r="2.5"/><circle cx="-12" cy="11" r="3.5"/><circle cx="-1" cy="-1" r="2.1"/><circle cx="-13" cy="-5" r="2.4"/></g><g transform="translate(338 214) rotate(13) scale(0.94 1)"><use href="#p"/><circle cx="-15" cy="14" r="2.8"/><circle cx="-11" cy="1" r="2"/><circle cx="1" cy="15" r="3.3"/><circle cx="6" cy="-8" r="2.6"/><circle cx="-11" cy="9" r="2.8"/><circle cx="9" cy="-5" r="2.3"/></g><g transform="translate(170 292) rotate(12) scale(1.06 1)"><use href="#p"/><circle cx="11" cy="10" r="3.2"/><circle cx="8" cy="-9" r="2.8"/><circle cx="-5" cy="-15" r="2"/><circle cx="-7" cy="-8" r="3"/><circle cx="15" cy="-2" r="3.4"/><circle cx="16" cy="15" r="2.5"/></g><g transform="translate(226 290) rotate(-11) scale(0.95 1)"><use href="#p"/><circle cx="-10" cy="-9" r="2.9"/><circle cx="13" cy="11" r="2.7"/><circle cx="5" cy="10" r="2.1"/><circle cx="5" cy="13" r="3.2"/><circle cx="8" cy="-1" r="2.3"/><circle cx="9" cy="-5" r="3.2"/></g><g transform="translate(300 282) rotate(19) scale(0.98 1)"><use href="#p"/><circle cx="-3" cy="14" r="3.1"/><circle cx="-11" cy="-12" r="2.2"/><circle cx="13" cy="10" r="2.2"/><circle cx="10" cy="15" r="3"/><circle cx="-5" cy="2" r="2.2"/><circle cx="-16" cy="15" r="3"/></g><g transform="translate(346 300) rotate(1) scale(1.05 1)"><use href="#p"/><circle cx="-2" cy="12" r="3.2"/><circle cx="-9" cy="-8" r="2.4"/><circle cx="-8" cy="3" r="2.4"/><circle cx="-3" cy="-12" r="3.4"/><circle cx="-5" cy="-1" r="2.9"/><circle cx="13" cy="-3" r="3.4"/></g><g transform="translate(230 346) rotate(0) scale(0.99 1)"><use href="#p"/><circle cx="1" cy="-15" r="2.7"/><circle cx="-10" cy="-16" r="3.2"/><circle cx="-10" cy="-1" r="3.1"/><circle cx="2" cy="-6" r="2.8"/><circle cx="2" cy="9" r="2.2"/><circle cx="2" cy="-8" r="2.4"/></g><g transform="translate(294 352) rotate(11) scale(0.99 1)"><use href="#p"/><circle cx="2" cy="8" r="3.4"/><circle cx="-2" cy="4" r="2.8"/><circle cx="0" cy="6" r="2.7"/><circle cx="1" cy="-1" r="3.4"/><circle cx="6" cy="12" r="3.4"/><circle cx="-8" cy="2" r="3.4"/></g><g transform="translate(176 340) rotate(14) scale(0.94 1)"><use href="#p"/><circle cx="-12" cy="-2" r="2.1"/><circle cx="-8" cy="-14" r="3"/><circle cx="9" cy="13" r="2.2"/><circle cx="7" cy="5" r="2.2"/><circle cx="12" cy="15" r="2.3"/><circle cx="14" cy="-3" r="2.7"/></g><g transform="translate(328 250) rotate(20) scale(1.04 1)"><use href="#p"/><circle cx="-11" cy="-2" r="2.8"/><circle cx="-5" cy="-10" r="2.5"/><circle cx="7" cy="-15" r="2.8"/><circle cx="-2" cy="-15" r="2.5"/><circle cx="4" cy="0" r="2.1"/><circle cx="16" cy="9" r="3.5"/></g></g>
   </symbol>
+  <symbol id="wordmark" viewBox="0 0 1465 758"><Fragment set:html={wordmark} /></symbol>
 </svg>
