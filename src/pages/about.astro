@@ -468,7 +468,8 @@ const sparkle = 'M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10z';
   /* ---- Facts ----------------------------------------------------------- */
   .facts {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+    /* Six items: three, two or one to a row, so no row is ever left part-filled. */
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1.5rem 2rem;
     margin-block: clamp(2rem, 5vw, 3.5rem) 0;
   }
@@ -518,8 +519,10 @@ const sparkle = 'M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10z';
     top: 5.5rem;
   }
 
+  /* The lists inside size themselves to this column, not to the window. */
   .body {
     min-width: 0;
+    container-type: inline-size;
   }
 
   .body > p {
@@ -532,18 +535,27 @@ const sparkle = 'M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10z';
   }
 
   /* ---- How it works, and what you can change ---------------------------- */
+  /* Stacked by default; side by side only when the whole set fits on one row (or, for the four options, two even rows). */
   .steps,
   .tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem 2rem;
     margin-bottom: 0;
     padding: 0;
     list-style: none;
   }
 
-  .tiles {
-    grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  @container (min-width: 30rem) {
+    .tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @container (min-width: 38rem) {
+    .steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
   }
 
   .steps li,
@@ -648,7 +660,8 @@ const sparkle = 'M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10z';
 
   .gallery ul {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(7.5rem, 40%), 1fr));
+    /* Six pictures: six, three or two to a row. */
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: clamp(0.75rem, 2vw, 1.25rem);
     margin: 0;
     padding: 0;
@@ -782,9 +795,25 @@ const sparkle = 'M0-10C1-3 3-1 10 0C3 1 1 3 0 10C-1 3-3 1-10 0C-3-1-1-3 0-10z';
     .side h2 {
       position: static;
     }
+
+    .facts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .gallery ul {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
   }
 
   @media (max-width: 480px) {
+    .facts {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .gallery ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .checkers {
       height: 2.5rem;
       background-size: 2.5rem 2.5rem;
