@@ -63,7 +63,7 @@ const structuredData: { '@context': string; '@graph': Record<string, unknown>[] 
       applicationCategory: 'EntertainmentApplication',
       operatingSystem: 'Any web browser with WebGL2',
       isAccessibleForFree: true,
-      image: `${siteUrl}/og-square.png`,
+      image: `${siteUrl}/og-square.jpg`,
       author: { '@id': author['@id'] },
       isPartOf: { '@id': `${siteUrl}/#website` },
       codeRepository: 'https://github.com/wrux/perpetual-pizza',
@@ -86,7 +86,7 @@ const {
   paper = false,
   coverAlt = cover
     ? 'A pepperoni and mushroom pizza sitting on a bigger pizza, with a smaller pizza at its centre'
-    : 'The Perpetual Pizza logo beside a red starburst reading never ending pizza, above a blue checkered wave',
+    : 'The Perpetual Pizza logo over a pizza with a smaller pizza at its centre, with the words: the never ending digital pizza',
 } = Astro.props;
 
 /*
@@ -97,10 +97,10 @@ const {
 const shared = cover
   ? [{ file: cover, width: coverSize, height: coverSize }]
   : [
-      { file: '/og-wide.png', width: 1200, height: 630 },
-      { file: '/og-square.png', width: 1200, height: 1200 },
+      { file: '/og-wide.jpg', width: 1200, height: 630 },
+      { file: '/og-square.jpg', width: 1200, height: 1200 },
     ];
-const sharedOnX = cover ?? '/og-x.png';
+const sharedOnX = cover ?? '/og-x.jpg';
 
 const pageUrl = `${siteUrl}${path}`;
 structuredData['@graph'].push({
