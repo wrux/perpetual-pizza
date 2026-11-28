@@ -20,7 +20,6 @@ export interface Props {
   noindex?: boolean;
 }
 
-const defaultCover = '/cover.jpg';
 const defaultTitle = 'Perpetual Pizza | The never ending digital pizza';
 const defaultDescription =
   'Perpetual Pizza is a never ending digital pizza that zooms in forever. Choose the toppings, speed and look. A web toy by Callum Bonnyman (wrux).';
@@ -62,7 +61,7 @@ const structuredData: { '@context': string; '@graph': Record<string, unknown>[] 
       applicationCategory: 'EntertainmentApplication',
       operatingSystem: 'Any web browser with WebGL2',
       isAccessibleForFree: true,
-      image: `${siteUrl}/cover.jpg`,
+      image: `${siteUrl}/og-square.png`,
       author: { '@id': author['@id'] },
       isPartOf: { '@id': `${siteUrl}/#website` },
       codeRepository: 'https://github.com/wrux/perpetual-pizza',
@@ -74,7 +73,7 @@ const structuredData: { '@context': string; '@graph': Record<string, unknown>[] 
 const textures = [photos.crust, photos.cheeseDetail, ...Object.values(photos.toppings).map((sheet) => sheet.file)].filter(Boolean);
 
 const {
-  cover = defaultCover,
+  cover,
   coverSize = 1080,
   description = defaultDescription,
   title = defaultTitle,
@@ -82,8 +81,23 @@ const {
   pageType = 'WebPage',
   pizza = false,
   noindex = false,
-  coverAlt = 'A pepperoni and mushroom pizza sitting on a bigger pizza, with a smaller pizza at its centre',
+  coverAlt = cover
+    ? 'A pepperoni and mushroom pizza sitting on a bigger pizza, with a smaller pizza at its centre'
+    : 'The Perpetual Pizza logo beside a red starburst reading never ending pizza, above a blue checkered wave',
 } = Astro.props;
+
+/*
+ * The pictures shown when a link is shared, drawn by tools/brand/sharing-images.cjs. A page with a
+ * cover of its own uses that; otherwise there is a wide one for most apps, a square one for those
+ * that show a small thumbnail, and a 2:1 one for X.
+ */
+const shared = cover
+  ? [{ file: cover, width: coverSize, height: coverSize }]
+  : [
+      { file: '/og-wide.png', width: 1200, height: 630 },
+      { file: '/og-square.png', width: 1200, height: 1200 },
+    ];
+const sharedOnX = cover ?? '/og-x.png';
 
 const pageUrl = `${siteUrl}${path}`;
 structuredData['@graph'].push({
@@ -126,14 +140,22 @@ structuredData['@graph'].push({
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Perpetual Pizza" />
-    <meta property="og:image:width" content={String(coverSize)} />
-    <meta property="og:image:height" content={String(coverSize)} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={pageUrl} />
-    <meta property="og:image" content={new URL(cover, siteUrl).href} />
-    <meta property="og:image:alt" content={coverAlt} />
+    {
+      shared.map(({ file, width, height }) => (
+        <>
+          <meta property="og:image" content={new URL(file, siteUrl).href} />
+          <meta property="og:image:width" content={String(width)} />
+          <meta property="og:image:height" content={String(height)} />
+          <meta property="og:image:alt" content={coverAlt} />
+        </>
+      ))
+    }
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={new URL(sharedOnX, siteUrl).href} />
+    <meta name="twitter:image:alt" content={coverAlt} />
     <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
 
     {pizza && textures.map((href) => <link rel="preload" as="image" type="image/avif" href={href} />)}
