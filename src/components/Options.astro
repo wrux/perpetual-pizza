@@ -11,10 +11,10 @@ const tabs = [
 ---
 
 <div class="chrome topbar">
-  <a class="brand" href="https://wrux.com" rel="author" title="Made by wrux.com">
+  <div class="brand">
     <Wordmark />
-    <span class="visually-hidden">, made by wrux.com</span>
-  </a>
+    <a href="https://wrux.com" rel="author">by wrux.com</a>
+  </div>
 
   <nav class="glass toolbar" aria-label="Page controls">
     <span class="anchor">
@@ -228,6 +228,9 @@ const tabs = [
 
   /* The logo, small, straight on the pizza: a shadow under it keeps it readable over any topping. */
   .brand {
+    display: grid;
+    justify-items: center;
+    gap: 0.15rem;
     color: var(--cream);
   }
 
@@ -236,11 +239,27 @@ const tabs = [
     width: 6.5rem;
     /* A tight dark edge, then a wider soft shadow. */
     filter: drop-shadow(0 1px 1px #000a) drop-shadow(0 3px 10px #0009);
-    transition: transform 0.25s var(--ease);
   }
 
-  .brand:is(:hover, :focus-visible) svg {
-    transform: scale(1.04);
+  /* Who made it, tucked under the logo. */
+  .brand a {
+    padding: 0.15rem 0.4rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: inherit;
+    text-decoration: none;
+    text-shadow:
+      0 1px 1px #000c,
+      0 2px 8px #000a;
+    opacity: 0.9;
+    transition: opacity 0.2s;
+  }
+
+  .brand a:is(:hover, :focus-visible) {
+    opacity: 1;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
 
   .toolbar {
