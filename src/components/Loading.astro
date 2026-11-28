@@ -1,6 +1,9 @@
+---
+import Wordmark from './Wordmark.astro';
+---
+
 <div id="loading" class="loading" role="status" aria-live="polite">
-  <!-- Drawn at half its size, so it stays sharp on dense screens. -->
-  <img src="/pizza/box.avif" width="240" height="161" alt="" fetchpriority="high" decoding="async" />
+  <Wordmark />
   <div aria-hidden="true"><div data-bar></div></div>
   <p data-caption>Preheating the oven</p>
   <section class="fallback" aria-label="About this page">
@@ -25,7 +28,13 @@
     place-content: center;
     justify-items: center;
     gap: 1.25rem;
-    background: var(--cream);
+    /* Light by default: cream paper, cobalt ink. */
+    --paper: var(--cream);
+    --ink: var(--primary);
+    --ink-soft: #123be033;
+    --ink-text: #0a1f78;
+    background: var(--paper);
+    color: var(--ink);
     transition:
       opacity 0.5s,
       visibility 0s 0.5s;
@@ -38,9 +47,8 @@
   }
 
   /* A transform animation keeps running on the compositor while the main thread paints textures. */
-  .loading img {
-    width: min(15rem, 60vw);
-    height: auto;
+  .loading svg {
+    width: min(17rem, 66vw);
     animation: breathe 1.6s ease-in-out infinite;
   }
 
@@ -49,12 +57,12 @@
     width: 9rem;
     height: 2px;
     border-radius: 1px;
-    background: #123be033;
+    background: var(--ink-soft);
     overflow: hidden;
   }
 
   .loading div div {
-    background: var(--primary);
+    background: var(--ink);
     transform: scaleX(0);
     transform-origin: left;
     transition: transform 0.3s;
@@ -65,7 +73,7 @@
     font-size: 0.8rem;
     font-weight: 500;
     letter-spacing: 0.02em;
-    color: var(--primary);
+    color: var(--ink);
   }
 
   /* Shown only when the pizza can't be drawn. */
@@ -77,7 +85,7 @@
     text-align: center;
     font-size: 0.9rem;
     line-height: 1.55;
-    color: #0a1f78;
+    color: var(--ink-text);
   }
 
   .loading .fallback p {
@@ -91,7 +99,7 @@
   }
 
   .loading .fallback a {
-    color: var(--primary);
+    color: var(--ink);
     font-weight: 600;
     text-underline-offset: 0.2em;
   }
@@ -105,8 +113,18 @@
     display: none;
   }
 
-  .loading.failed img {
+  .loading.failed svg {
     animation: none;
+  }
+
+  /* Dark: a neutral dark grey, with the logo in cream. */
+  @media (prefers-color-scheme: dark) {
+    .loading {
+      --paper: #1c1c1e;
+      --ink: var(--cream);
+      --ink-soft: #f5ebd72e;
+      --ink-text: #f5ebd7d9;
+    }
   }
 
   @keyframes breathe {
@@ -116,7 +134,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .loading img {
+    .loading svg {
       animation: none;
     }
   }
