@@ -218,7 +218,7 @@ export function merge(parts: Geometry[]): Geometry {
  * A grid of quads `across` wide and `along` long, as two triangles each,
  * between rows of `across + 1` vertices. `flip` winds them the other way.
  */
-function gridIndex(across: number, along: number, flip = false) {
+export function gridIndex(across: number, along: number, flip = false) {
   const index: number[] = [];
   for (let j = 0; j < along; j++) {
     for (let i = 0; i < across; i++) {

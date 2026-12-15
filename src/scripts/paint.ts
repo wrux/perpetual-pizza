@@ -152,9 +152,9 @@ export function normalMap(heights: Float32Array, w: number, h: number, strength:
 
 /** A painted surface: colour, normal and roughness as RGBA bytes, row by row from the top, plus its height field. */
 export interface Maps {
-  color: Uint8ClampedArray;
-  normal: Uint8ClampedArray;
-  rough: Uint8ClampedArray;
+  color: Uint8ClampedArray<ArrayBuffer>;
+  normal: Uint8ClampedArray<ArrayBuffer>;
+  rough: Uint8ClampedArray<ArrayBuffer>;
   heightData: Float32Array;
   width: number;
   height: number;
@@ -207,12 +207,8 @@ const CHEESE_SIZE = 1024;
  * Planar top-of-pizza texture: melted mozzarella over tomato sauce. The cheese
  * stops short of the crust, thins to orange where the sauce shows through, and
  * blisters into bubbles whose tops brown.
- *
- * With a photographed cheese surface laid over it (`PHOTO_CHEESE`), the
- * painting only needs to say where the cheese is and how thick: the photo
- * brings its own browning and flecks, and two sets would fight.
  */
-export function cheeseTexture(seed: number, PHOTO_CHEESE: boolean) {
+export function cheeseTexture(seed: number) {
   const n = makeNoise(seed);
   const n2 = makeNoise(seed + 11);
   return paint(
@@ -243,8 +239,8 @@ export function cheeseTexture(seed: number, PHOTO_CHEESE: boolean) {
       const bigId = big.id;
       const reach = big.f1 / (0.28 + bigId * 0.34);
       const dome = clamp01(1 - reach * reach) * smoothstep(0.3, 0.42, bigId) * thick;
-      const brown = PHOTO_CHEESE ? 0 : smoothstep(0.2, 0.85, dome) * smoothstep(0.52, 0.88, bigId);
-      const scorch = PHOTO_CHEESE ? 0 : smoothstep(0.65, 1, dome) * smoothstep(0.8, 0.97, bigId);
+      const brown = smoothstep(0.2, 0.85, dome) * smoothstep(0.52, 0.88, bigId);
+      const scorch = smoothstep(0.65, 1, dome) * smoothstep(0.8, 0.97, bigId);
       // Small blisters in between.
       const little = n2.cells(x * 6 + 40 + warpX, y * 6 + 9 + warpY);
       const pimple = clamp01(1 - (little.f1 / 0.42) ** 2) * (little.id > 0.5 ? 1 : 0) * thick;
@@ -258,7 +254,7 @@ export function cheeseTexture(seed: number, PHOTO_CHEESE: boolean) {
       let cheeseColor = mixRgb(CHEESE_CREAM, CHEESE_GOLD, clamp01(smoothstep(0.3, 0.7, melt) * 0.7 + toasty * 0.3));
       cheeseColor = mixRgb(cheeseColor, CHEESE_OIL, oil * 0.5);
       cheeseColor = mixRgb(cheeseColor, CHEESE_THIN, (1 - smoothstep(0.1, 0.75, thick)) * 0.85);
-      cheeseColor = mixRgb(cheeseColor, CHEESE_TOAST, PHOTO_CHEESE ? 0 : clamp01(brown * 0.8 + pimple * 0.35 + toasty * 0.2));
+      cheeseColor = mixRgb(cheeseColor, CHEESE_TOAST, clamp01(brown * 0.8 + pimple * 0.35 + toasty * 0.2));
       cheeseColor = mixRgb(cheeseColor, CHEESE_BROWN, brown * brown * 0.75);
       cheeseColor = mixRgb(cheeseColor, CHEESE_CHAR, scorch * 0.7);
 
@@ -274,7 +270,7 @@ export function cheeseTexture(seed: number, PHOTO_CHEESE: boolean) {
 
       // Sparse oregano flecks.
       const fleck = n.cells(x * 16 + 7, y * 16 + 3);
-      if (!PHOTO_CHEESE && fleck.id > 0.95 && fleck.f1 < 0.1 + fleck.id * 0.06) color = mixRgb(color, HERB, 0.75);
+      if (fleck.id > 0.95 && fleck.f1 < 0.1 + fleck.id * 0.06) color = mixRgb(color, HERB, 0.75);
 
       // Fine grain, and a soft shadow where the top tucks under the crust.
       const shadeBy = (0.94 + grain * 0.12) * (1 - smoothstep(0.86, 0.98, r) * 0.35);
@@ -351,4 +347,57 @@ export function crustTexture(seed: number) {
     },
     { normal: 4.5, wrapU: true, wrapV: true },
   );
+}
+
+/** Unwrap a top-down bake onto the disc and the upper half of the dough.
+ * Keep relief broad enough for the mesh and use the finer gradient for gloss. */
+export function bakedTexture(image: ImageData, crust: boolean) {
+  const { width: size, data } = image;
+  const w = crust ? 3072 : Math.round(size * 0.9);
+  const h = crust ? 256 : w;
+  const color = new Uint8ClampedArray(w * h * 4);
+  const rough = new Uint8ClampedArray(color.length);
+  const heightData = new Float32Array(w * h);
+  const raw = new Float32Array(w * h);
+  for (let x = 0; x < w; x++) {
+    const angle = x / w * Math.PI * 2;
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+    const pixel = (u: number, v: number) =>
+      4 * (Math.floor((v * 0.5 + 0.5) * size) * size + Math.floor((u * 0.5 + 0.5) * size));
+    // Follow the irregular silhouette so black background never reaches the rim.
+    let edge = 0.998;
+    if (crust) {
+      while (edge > 0.89 && data[pixel(dx * edge, dy * edge)] < 38) edge -= 2 / size;
+      edge -= 0.008;
+    }
+    for (let y = 0; y < h; y++) {
+      const t = Math.min(y, h - y) * 2 / h;
+      const radius = mix(edge, 0.79, t);
+      const src = crust ? pixel(dx * radius, dy * radius) : pixel((2 * x - w) / size, (2 * y - h) / size);
+      const i = y * w + x;
+      const red = data[src] / 255;
+      const green = data[src + 1] / 255;
+      const toast = 1 - smoothstep(0.18, 0.65, green);
+      const oil = smoothstep(0.65, 1, red) * (1 - green);
+      const occlusion = crust ? 1 - 0.36 * smoothstep(0.73, 1, t) :
+        1 - 0.46 * smoothstep(0.79, 0.92, Math.hypot(x / w - 0.5, y / h - 0.5) * 2);
+      for (let c = 0; c < 3; c++) color[4 * i + c] = data[src + c] * occlusion;
+      color[4 * i + 3] = rough[4 * i + 3] = 255;
+      rough[4 * i + 1] = 255 * (crust ? 0.74 + toast * 0.15 : 0.44 + toast * 0.11 - oil * 0.27);
+      raw[i] = crust ? 0.35 + toast * 0.45 : 0.2 + green * 0.42 + (1 - red) * 0.19;
+    }
+  }
+  // Filter out crumbs and isolated highlights before displacing vertices.
+  const temp = new Float32Array(raw.length);
+  for (let i = 0; i < raw.length; i++) {
+    const x = i % w;
+    const row = i - x;
+    for (let d = -4; d <= 4; d++) temp[i] += raw[row + (x + d + w) % w] * (5 - Math.abs(d)) / 25;
+  }
+  for (let i = 0; i < raw.length; i++) {
+    for (let d = -4; d <= 4; d++) heightData[i] += temp[(i + d * w + raw.length) % raw.length] * (5 - Math.abs(d)) / 25;
+    heightData[i] = mix(heightData[i], raw[i], 0.09);
+  }
+  return { color, rough, heightData, width: w, height: h, normal: normalMap(heightData, w, h, crust ? 2 : 3, true, true) };
 }

@@ -1,901 +1,354 @@
 ---
-import Logo from './Logo.astro';
+import Wordmark from './Wordmark.astro';
+import silly from '../scripts/silly.json';
 import { EFFECTS, effectLabels } from '../scripts/effects';
 
-const tabs = [
-  { id: 'toppings', label: 'Toppings' },
-  { id: 'motion', label: 'Motion' },
-  { id: 'camera', label: 'Camera' },
-  { id: 'about', label: 'About' },
+const food = { pepperoni: 'Pepperoni', mushroom: 'Mushroom', basil: 'Basil', olive: 'Olives', jalapeno: 'Jalapeño', ham: 'Ham' };
+const tools = [
+  ['toppings', 'Toppings', 'M3 21 8 3a18 18 0 0 1 13 13L3 21Z M7.2 6a15 15 0 0 1 10.9 10.9 M9 11h.2 M12.5 15h.2 M7 16h.2'],
+  ['silly', 'Silly', 'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0Z M8.5 9v1.2 M15.5 9v1.2 M8 14Q12 20 16 14'],
+  ['motion', 'Motion', 'M3.4 18a10 10 0 1 1 17.2 0 M12 15l5-6 M6 12h1 M9 8l.5 1 M12 14a1 1 0 1 0 .001 0'],
+  ['looks', 'Looks', 'M17.5 8a5.5 5.5 0 1 1-11 0 5.5 5.5 0 1 1 11 0ZM13 15.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 1 1 11 0ZM22 15.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 1 1 11 0Z'],
 ];
+const motion = [
+  ['speed', 'Zoom speed', 0.25, 4, 0.05],
+  ['spinTurns', 'Spin per zoom', -1, 1, 0.05],
+  ['elevation', 'Camera angle', 15, 90, 1],
+  ['fov', 'Field of view', 25, 80, 1],
+] as const;
 ---
-
-<div class="chrome topbar">
-  <a class="glass brand" href="https://wrux.com" rel="author" title="Made by wrux.com">
-    <Logo />
-    <span>
-      <b>Perpetual Pizza</b>
-      <small>by wrux.com</small>
-    </span>
-  </a>
-
-  <nav class="glass toolbar" aria-label="Page controls">
-    <span class="anchor">
-      <button type="button" data-action="share" title="Copy a link to this pizza" aria-label="Copy a link to this pizza">
-        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />
-          <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
-        </svg>
-      </button>
-      <span class="glass toast" role="status" aria-live="polite" data-toast="share">
-        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7" /></svg>
-        <span data-toast-text>Link copied</span>
-      </span>
-    </span>
-    <!-- Two icons: enter fullscreen, then leave it. -->
+<div class="hud">
+  <a class="wordmark" href="/about" title="About Perpetual Pizza"><Wordmark /></a>
+  <nav class="toolbar fade" aria-label="Page controls">
+    <a href="/about" aria-label="About Perpetual Pizza" title="About Perpetual Pizza">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5 M12 7.5v.3"/></svg>
+    </a>
+    <button type="button" data-action="share" title="Copy a link to this pizza" aria-label="Copy a link to this pizza">
+      <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7 M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+    </button>
+    <span class="divider" aria-hidden="true"></span>
     <button type="button" id="toggle-fullscreen" title="Fullscreen (F)" aria-label="Toggle fullscreen">
-      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" />
-      </svg>
-      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5" />
-      </svg>
+      <svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/></svg>
     </button>
   </nav>
-</div>
 
-<!-- Always on show with the rest of the chrome: every look as a small picture, and the way into the settings. -->
-<div class="chrome glass bar">
-  <div class="looks" role="radiogroup" aria-label="Look">
-    {
-      EFFECTS.map((e) => (
-        <label class="look" data-tip={effectLabels[e]}>
-          <input type="radio" name="effect" value={e} data-key="effect" aria-label={effectLabels[e]} />
-          <span class="swatch" data-look-preview={e} />
-        </label>
-      ))
-    }
-  </div>
-  <button type="button" id="toggle-options" title="Customise (O)" aria-label="Customise" aria-expanded="false" aria-controls="options">
-    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-      <path d="M4 7h10M18 7h2M4 12h2M10 12h10M4 17h8M16 17h4" />
-      <circle cx="16" cy="7" r="2" /><circle cx="8" cy="12" r="2" /><circle cx="14" cy="17" r="2" />
-    </svg>
-  </button>
-</div>
-
-<aside id="options" class="glass dock" role="dialog" aria-labelledby="options-title">
-  <header>
-    <h2 id="options-title">Customise</h2>
-    <div role="tablist" aria-label="Sections">
-      {
-        tabs.map((t, i) => (
-          <button type="button" role="tab" id={`tab-${t.id}`} data-tab={t.id} aria-selected={i === 0 ? 'true' : 'false'} aria-controls={`pane-${t.id}`}>
-            {t.label}
-          </button>
-        ))
-      }
-    </div>
-    <span class="anchor">
-      <button type="button" class="ghost" data-action="reset" title="Back to the default pizza">
-        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" /></svg>
-        Reset
-      </button>
-      <span class="glass toast" role="status" aria-live="polite" data-toast="reset">
-        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7" /></svg>
-        <span data-toast-text>Back to default</span>
-      </span>
-    </span>
-    <button type="button" class="ghost" data-action="close" title="Close (Esc)" aria-label="Close">
-      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+  <nav class="deck fade" aria-label="Pizza controls">
+    <button type="button" id="playback" aria-label="Pause animation" title="Pause (Space)">
+      <svg viewBox="0 0 24 24"><path d="M8 6v12M16 6v12" stroke-width="4"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8Z" fill="currentColor"/></svg>
     </button>
-  </header>
+    <span class="divider" aria-hidden="true"></span>
+    {tools.map(([id, label, path]) => (
+      <button type="button" data-tab={id} id={`tab-${id}`} aria-expanded="false" aria-controls="options">
+        <svg viewBox="0 0 24 24"><path d={path}/></svg>
+        {label}
+        {id === 'silly' && <span id="silly-count" hidden></span>}
+      </button>
+    ))}
+  </nav>
 
-  <form autocomplete="off">
-    <section id="pane-toppings" class="grid" role="tabpanel" aria-labelledby="tab-toppings" data-pane="toppings">
-      {
-        (
-          [
-            ['pepperoni', 'Pepperoni'],
-            ['mushroom', 'Mushroom'],
-            ['basil', 'Basil'],
-            ['olive', 'Olives'],
-            ['jalapeno', 'Jalapeño'],
-            ['ham', 'Ham'],
-          ] as const
-        ).map(([key, label]) => (
-          <label class="field topping">
-            <span class="icon" data-topping-preview={key} aria-hidden="true" />
-            <span class="label">
-              {label} <output data-output={`toppings.${key}`} />
-            </span>
-            <input type="range" data-key={`toppings.${key}`} min="0" max="40" step="1" />
+  <aside id="options" aria-labelledby="options-title" hidden>
+    <header>
+      <h2 id="options-title">Toppings</h2>
+      <button type="button" data-action="close" title="Close (Esc)" aria-label="Close">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </header>
+    <form autocomplete="off">
+      {Object.entries({ toppings: food, silly }).map(([id, group]) => (
+        <section data-pane={id} id={`pane-${id}`} hidden>
+          <div class="actions">
+            {id === 'silly' ?
+              <button type="button" data-action="shuffle">
+                <svg viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q2 0 4-3m6-8q1-1 3-1h3m-3-3 3 3-3 3"/></svg>
+                Surprise me
+              </button> : <button type="button" data-action="restore">House mix</button>}
+            <button type="button" data-clear={id}>Clear all</button>
+          </div>
+          {Object.entries(group).map(([key, label]) => (
+            <div class="topping">
+              <button type="button" class="add" aria-label={`Toggle ${label}`} aria-pressed="false" title={`Add or remove ${label}`}>
+                <span class="icon" data-topping-preview={key}></span>
+                <svg class="badge" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M4 8h8M8 4v8" />
+                  <path d="m3.8 8.1 2.8 2.8 5.6-5.8" />
+                </svg>
+              </button>
+              <label>
+                <span>{label}</span>
+                <output data-output={`toppings.${key}`}></output>
+                <input type="range" aria-label={label} data-key={`toppings.${key}`} min="0" max="40" step="1"/>
+              </label>
+            </div>
+          ))}
+        </section>
+      ))}
+      <section data-pane="motion" hidden>
+        <div class="directions" role="radiogroup" aria-label="Zoom direction">
+          {['Zoom in', 'Zoom out'].map((name, i) => (
+            <label><input type="radio" name="direction" value={i ? -1 : 1} data-key="direction" /><span>{name}</span></label>
+          ))}
+        </div>
+        {motion.map(([key, title, min, max, step]) => (
+          <label class="setting">
+            <span>{title}</span><output data-output={key}></output>
+            <input type="range" aria-label={title} data-key={key} min={min} max={max} step={step}/>
           </label>
-        ))
-      }
-    </section>
-
-    <section id="pane-motion" class="grid" role="tabpanel" aria-labelledby="tab-motion" data-pane="motion" hidden>
-      <label class="field">
-        <span class="label">Speed <output data-output="speed"></output></span>
-        <input type="range" data-key="speed" min="0.25" max="4" step="0.05" />
-      </label>
-      <label class="field">
-        <span class="label">Spin <output data-output="spinTurns"></output></span>
-        <input type="range" data-key="spinTurns" min="-1" max="1" step="0.05" />
-      </label>
-      <div class="field">
-        <span class="label">Direction</span>
-        <span class="segment" role="radiogroup" aria-label="Direction">
-          <label><input type="radio" name="direction" value="1" data-key="direction" /><span>Zoom in</span></label>
-          <label><input type="radio" name="direction" value="-1" data-key="direction" /><span>Zoom out</span></label>
-        </span>
-      </div>
-    </section>
-
-    <section id="pane-camera" class="grid" role="tabpanel" aria-labelledby="tab-camera" data-pane="camera" hidden>
-      <label class="field">
-        <span class="label">Angle <output data-output="elevation"></output></span>
-        <input type="range" data-key="elevation" min="15" max="90" step="1" />
-      </label>
-      <label class="field">
-        <span class="label">Lens <output data-output="fov"></output></span>
-        <input type="range" data-key="fov" min="25" max="80" step="1" />
-      </label>
-    </section>
-
-    <!-- Plain words about the site, for people and for search engines, which otherwise find only a canvas. -->
-    <section id="pane-about" class="about" role="tabpanel" aria-labelledby="tab-about" data-pane="about" hidden>
-      <p>
-        <b>Perpetual Pizza</b> is a never ending digital pizza. The centre of every pizza is another pizza, so it
-        zooms in forever. Pick the toppings, speed, spin, camera and look, then share a link to your pizza.
-      </p>
-      <p>
-        Made by <a href="https://wrux.com" rel="author">Callum Bonnyman (wrux)</a>, who built it when the .pizza domain
-        launched. The idea comes from a looping pizza GIF by <a href="https://www.sheepfilms.co.uk/">Sheep Films</a>.
-      </p>
-      <p>
-        The pizza is drawn live in your browser with WebGL, and the
-        <a href="https://github.com/wrux/perpetual-pizza">source code is on GitHub</a>.
-      </p>
-      <p><a href="/about">How it works, and the full story</a></p>
-    </section>
-  </form>
-</aside>
+        ))}
+      </section>
+      <section data-pane="looks" hidden>
+        {EFFECTS.map((e) => (
+          <label class="look">
+            <input type="radio" name="effect" value={e} data-key="effect"/>
+            <span data-look-preview={e}></span>
+            {effectLabels[e]}
+          </label>
+        ))}
+      </section>
+    </form>
+    <footer>
+      <button type="button" data-action="reset"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>Reset pizza</button>
+      <button type="button" data-action="done">Done</button>
+    </footer>
+  </aside>
+  <div role="status" id="notice" aria-live="polite"></div>
+</div>
 
 <style is:global>
-  /* ---- Everything that floats over the pizza --------------------------- */
-  button {
-    border: 0;
-    padding: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
+  .hud {
+    --highlight: #fff6e7;
+    --text: #fffdf9;
+    --glass: rgba(22, 22, 24, .71);
+    --rule: #ffffff21;
+    --shadow: inset 0 1px 0 #ffffff14, 0 4px 10px #110a061c, 0 14px 34px #110a0630;
+    --side: max(22px, env(safe-area-inset-right));
+    --bottom: max(22px, env(safe-area-inset-bottom));
+    --top: max(22px, env(safe-area-inset-top));
+    color: var(--text);
+    font: 540 14px/1.25 system-ui, sans-serif;
   }
-
-  :focus-visible,
-  .look :focus-visible ~ .swatch,
-  .segment :focus-visible + span {
-    outline: 2px solid #fff;
-    outline-offset: 2px;
-  }
-
-  .chrome {
-    position: fixed;
-    z-index: 7;
-    transition: opacity 0.4s;
-  }
-
-  /* The chrome fades out when the viewer just wants to watch. */
-  .is-idle :is(.chrome, .toast) {
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .is-fullscreen :is(.chrome, .dock) {
-    display: none;
-  }
-
-  /* One frosted surface for all of it. */
-  .glass {
-    border: 1px solid var(--edge);
-    border-radius: 5rem;
-    background: #1408028c;
-    -webkit-backdrop-filter: blur(16px) saturate(1.4);
-    backdrop-filter: blur(16px) saturate(1.4);
-    box-shadow:
-      inset 0 1px #ffffff0f,
-      0 6px 20px #0004;
-  }
-
-  /* A button with a confirmation bubble hanging off it. */
-  .anchor {
-    position: relative;
-  }
-
-  /* ---- Top bar --------------------------------------------------------- */
-  .topbar {
-    inset: calc(1.25rem + env(safe-area-inset-top)) calc(1.25rem + env(safe-area-inset-right)) auto
-      calc(1.25rem + env(safe-area-inset-left));
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.75rem;
-    pointer-events: none;
-  }
-
-  .topbar > * {
-    pointer-events: auto;
-  }
-
-  .brand {
-    display: flex;
+  .hud [hidden], .hud :is(button, a):not(.open) svg + svg, .hud .open svg:first-child { display: none; }
+  .hud :is(button, a) {
+    display: inline-flex;
     align-items: center;
-    gap: 0.7rem;
-    min-width: 0;
-    padding: 0.4rem 1rem 0.4rem 0.45rem;
-    color: #fff;
-    line-height: 1.15;
-    text-decoration: none;
-    transition:
-      background 0.25s,
-      border-color 0.25s;
-  }
-
-  .brand:is(:hover, :focus-visible) {
-    background: #140802b8;
-    border-color: #fff4;
-  }
-
-  .brand svg {
-    flex: none;
-    width: 2.3rem;
-    filter: drop-shadow(0 1px 2px #0005);
-  }
-
-  .brand span {
-    min-width: 0;
-  }
-
-  .brand b {
-    display: block;
-    overflow: hidden;
-    font-size: 0.95rem;
-    font-weight: 800;
-    letter-spacing: 0.01em;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  .brand small {
-    display: block;
-    font-size: 0.68rem;
-    letter-spacing: 0.02em;
-    color: var(--dim);
-  }
-
-  .brand:hover small {
-    color: #fff;
-  }
-
-  .toolbar {
-    display: flex;
-    flex: none;
-    gap: 0.2rem;
-    padding: 0.25rem;
-  }
-
-  .toolbar button,
-  .bar button {
-    display: grid;
-    place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 50%;
-    transition:
-      background 0.18s,
-      transform 0.12s;
-  }
-
-  :is(.toolbar, .bar) button:hover {
-    background: var(--tint-2);
-  }
-
-  :is(.toolbar, .bar) button:active {
-    transform: scale(0.94);
-  }
-
-  :is(.toolbar, .bar) svg {
-    width: 1.2rem;
-  }
-
-  /* Only the icon for the next move shows. */
-  #toggle-fullscreen:not(.open) svg + svg,
-  #toggle-fullscreen.open svg:first-child {
-    display: none;
-  }
-
-  @media (pointer: coarse) {
-    #toggle-fullscreen {
-      display: none;
-    }
-  }
-
-  /* ---- Bottom bar: the looks, and the way into the settings ------------- */
-  .bar {
-    left: 50%;
-    bottom: calc(1.25rem + env(safe-area-inset-bottom));
-    display: flex;
-    align-items: center;
-    gap: 0.2rem;
-    max-width: calc(100vw - 1.5rem);
-    padding: 0.25rem;
-    transform: translateX(-50%);
-    transition:
-      opacity 0.22s,
-      transform 0.32s var(--ease);
-  }
-
-  /* While the dock is up the bar drops out of the way. */
-  .options-open .bar {
-    opacity: 0;
-    transform: translate(-50%, 1.5rem);
-    pointer-events: none;
-  }
-
-  /* A row of round pictures, one per look. It scrolls sideways if the screen is too narrow for them all. */
-  .looks {
-    display: flex;
-    gap: 0.3rem;
-    min-width: 0;
-    padding: 0.2rem;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .look {
-    position: relative;
-    flex: none;
-    cursor: pointer;
-  }
-
-  /* Radio buttons are covered by what they pick: invisible, but still there to click and focus. */
-  :is(.look, .segment) input {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-
-  /* A render of the look once there is one, a dark disc until then. */
-  .swatch {
-    display: block;
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: 50%;
-    background: var(--preview, #2a1208) center / cover;
-    box-shadow: inset 0 0 0 1px var(--edge);
-    transition:
-      transform 0.16s,
-      box-shadow 0.16s;
-  }
-
-  .look:hover .swatch {
-    transform: scale(1.08);
-  }
-
-  :checked ~ .swatch {
-    box-shadow: 0 0 0 2px #fff;
-  }
-
-  /* With a pointer that can hover, each look names itself in a bubble above it. */
-  @media (hover: hover) {
-    /* Screens with a mouse are wide enough for the whole row, so nothing needs clipping for scrolling. */
-    .looks {
-      overflow: visible;
-    }
-
-    .look::after {
-      content: attr(data-tip);
-      position: absolute;
-      bottom: calc(100% + 0.75rem);
-      left: 50%;
-      padding: 0.3em 0.75em;
-      border: 1px solid var(--edge);
-      border-radius: 5rem;
-      background: #120803e6;
-      font-size: 0.72rem;
-      font-weight: 600;
-      white-space: nowrap;
-      transform: translate(-50%, 0.3rem);
-      opacity: 0;
-      pointer-events: none;
-      transition:
-        opacity 0.15s,
-        transform 0.15s;
-    }
-
-    .look:is(:hover, :has(:focus-visible))::after {
-      transform: translateX(-50%);
-      opacity: 1;
-    }
-  }
-
-  /* ---- Dock ------------------------------------------------------------ */
-  .dock {
-    --pad: 1.1rem;
-
-    position: fixed;
-    z-index: 6;
-    left: 50%;
-    bottom: calc(1.25rem + env(safe-area-inset-bottom));
-    width: min(46rem, 100vw - 2.5rem);
-    border-radius: 1.4rem;
-    background: #120803bd;
-    -webkit-backdrop-filter: blur(24px) saturate(1.4);
-    backdrop-filter: blur(24px) saturate(1.4);
-    box-shadow:
-      inset 0 1px #ffffff0f,
-      0 16px 48px #0000005a;
-    font-size: 0.85rem;
-    transform: translate(-50%, calc(100% + 2.5rem));
-    visibility: hidden;
-    transition:
-      transform 0.38s var(--ease),
-      visibility 0s 0.38s;
-  }
-
-  .dock.open {
-    transform: translateX(-50%);
-    visibility: visible;
-    transition-delay: 0s;
-  }
-
-  .dock.dragging {
-    transition: none;
-  }
-
-  /* One row: the sections on the left, reset and close on the right. */
-  .dock header {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.75rem var(--pad) 0;
-  }
-
-  .dock h2 {
-    margin: 0;
-    font-size: 1.1rem;
-    font-weight: 800;
-  }
-
-  /* With room for the tabs beside the buttons the heading is only there for screen readers. */
-  @media (min-width: 641px) {
-    .dock h2 {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
-  }
-
-  [role='tablist'] {
-    display: flex;
-    gap: 0.15rem;
-    padding: 0.2rem;
-    border-radius: 5rem;
-    background: var(--tint);
-  }
-
-  [role='tab'] {
-    flex: 1;
-    padding: 0.4em 1.15em;
-    border-radius: 5rem;
-    color: var(--dim);
-    font-weight: 600;
-    transition:
-      background 0.16s,
-      color 0.16s;
-  }
-
-  [role='tab']:hover {
-    color: #fff;
-  }
-
-  [aria-selected='true'] {
-    background: var(--tint-2);
-    color: #fff;
-  }
-
-  .dock .anchor {
-    margin-left: auto;
-  }
-
-  /* Reset and close: quiet until hovered. */
-  .ghost {
-    display: flex;
-    align-items: center;
-    gap: 0.4em;
-    height: 2rem;
-    padding: 0 0.75em;
-    border-radius: 5rem;
-    color: var(--dim);
-    font-size: 0.8rem;
-    font-weight: 600;
-    transition:
-      color 0.15s,
-      background 0.15s;
-  }
-
-  .ghost:hover {
-    color: #fff;
-    background: var(--tint-2);
-  }
-
-  .ghost svg {
-    width: 1rem;
-  }
-
-  /* The close button is only an icon. */
-  .ghost[aria-label] {
-    width: 2rem;
-    margin: 0 -0.35rem 0 -0.6rem;
-    padding: 0;
     justify-content: center;
-  }
-
-  .dock form {
-    padding: 0.9rem var(--pad) var(--pad);
-    overflow: hidden;
-    transition: height 0.26s var(--ease);
-  }
-
-  [role='tabpanel'] {
-    animation: pane-in 0.22s;
-  }
-
-  @keyframes pane-in {
-    from {
-      opacity: 0;
-      transform: translateY(4px);
-    }
-  }
-
-  .about {
-    max-width: 38rem;
-    line-height: 1.55;
-  }
-
-  .about p {
-    margin: 0;
-  }
-
-  .about p + p {
-    margin-top: 0.6rem;
-    color: var(--dim);
-  }
-
-  .about a {
-    color: #fff;
-    text-underline-offset: 0.2em;
-  }
-
-  /* ---- Fields ---------------------------------------------------------- */
-  .grid:not([hidden]) {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-    gap: 1rem 1.5rem;
-    align-items: start;
-  }
-
-  #pane-toppings {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0.5rem;
-  }
-
-  .field {
-    display: grid;
-    gap: 0.35rem;
-    min-width: 0;
-  }
-
-  .label {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.4rem;
-    min-height: 1.4rem;
-    font-weight: 500;
-  }
-
-  output {
-    padding: 0.1em 0.5em;
-    border-radius: 5rem;
-    background: var(--tint-2);
-    font-size: 0.72rem;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .topping {
-    grid-template-columns: auto 1fr;
-    gap: 0 0.7rem;
-    align-items: center;
-    padding: 0.5rem 0.75rem 0.5rem 0.5rem;
-    border-radius: 0.9rem;
-    background: var(--tint);
-    transition: background 0.15s;
-  }
-
-  .topping:is(:hover, :focus-within) {
-    background: var(--tint-2);
-  }
-
-  .icon {
-    grid-row: span 2;
-    width: 2.9rem;
-    height: 2.9rem;
-    /* The renders leave a margin around the topping, so they are shown a little oversized. */
-    background: var(--preview, none) center / 125% no-repeat;
-    filter: drop-shadow(0 2px 3px #0006);
-    transition:
-      opacity 0.2s,
-      filter 0.2s;
-  }
-
-  /* A topping that is switched off fades back. */
-  .is-off .icon {
-    opacity: 0.35;
-    filter: grayscale(1);
-  }
-
-  .is-off output {
-    color: var(--dim);
-  }
-
-  /* Range sliders: one look in every browser, with the filled part of the track. */
-  [type='range'] {
-    --p: 50%;
-
-    -webkit-appearance: none;
-    appearance: none;
-    width: 100%;
-    height: 1.75rem;
-    margin: 0;
+    gap: 7px;
+    color: inherit;
     background: none;
-    cursor: pointer;
-  }
-
-  ::-webkit-slider-runnable-track {
-    height: 4px;
-    border-radius: 2px;
-    background: linear-gradient(90deg, var(--primary) var(--p), #fff3 var(--p));
-  }
-
-  ::-moz-range-track {
-    height: 4px;
-    border-radius: 2px;
-    background: #fff3;
-  }
-
-  ::-moz-range-progress {
-    height: 4px;
-    border-radius: 2px;
-    background: var(--primary);
-  }
-
-  ::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 1.05rem;
-    height: 1.05rem;
-    margin-top: calc(2px - 0.525rem);
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 1px 4px #0006;
-  }
-
-  ::-moz-range-thumb {
-    width: 1.05rem;
-    height: 1.05rem;
     border: 0;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 1px 4px #0006;
+    padding: 0;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    border-radius: 100px;
+    transition: background 140ms, color 140ms, transform 140ms;
+    touch-action: manipulation;
   }
-
-  /* Segmented control */
-  .segment {
-    display: flex;
-    justify-self: start;
-    height: 1.75rem;
-    padding: 0.15rem;
-    border-radius: 5rem;
-    background: var(--tint);
+  .hud :is(button, a):active { transform: scale(.95); }
+  .hud :focus-visible, .hud label:has(input[type=radio]:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .hud :is(button, .toolbar a) svg {
+    width: 21px; height: 21px; fill: none; stroke: currentColor;
+    stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
   }
-
-  .segment label {
-    position: relative;
+  .hud .wordmark, .hud .toolbar, .deck, .hud #options, #notice { position: fixed; z-index: 5; }
+  .hud .wordmark {
+    left: max(var(--side), env(safe-area-inset-left)); top: var(--top);
+    width: clamp(112px, 13vw, 168px);
+    color: var(--cream);
+    filter: drop-shadow(0 1px 1px #000b) drop-shadow(0 3px 10px #0007);
   }
-
-  .segment span {
-    display: flex;
-    align-items: center;
-    height: 100%;
-    padding: 0 0.9em;
-    border-radius: 5rem;
-    color: var(--dim);
-    font-size: 0.8rem;
-    font-weight: 600;
-    transition:
-      background 0.15s,
-      color 0.15s;
+  .wordmark svg { width: 100%; }
+  .hud .fade, .hud .wordmark { transition: opacity .35s; }
+  .is-idle .hud .fade { opacity: 0; pointer-events: none; }
+  .is-idle .hud .wordmark { opacity: .5; }
+  .is-fullscreen .hud { display: none; }
+  .hud .toolbar, .hud .deck, .hud #options, #notice {
+    background: var(--glass);
+    border: 1px solid #ffffff38;
+    box-shadow: var(--shadow);
+    -webkit-backdrop-filter: blur(26px) saturate(125%);
+    backdrop-filter: blur(26px) saturate(125%);
   }
-
-  .segment :hover + span {
-    color: #fff;
-  }
-
-  .segment :checked + span {
-    background: var(--primary);
-    color: #fff;
-  }
-
-  /* ---- Confirmation bubble, hanging off the button that was pressed ----- */
-  .toast {
-    position: absolute;
-    top: calc(100% + 0.9rem);
-    right: 0;
-    z-index: 2;
+  .hud .toolbar, .hud .deck {
     display: flex;
     align-items: center;
-    gap: 0.4em;
-    padding: 0.5em 0.9em;
-    background: #120803d9;
-    font-size: 0.8rem;
-    font-weight: 600;
-    white-space: nowrap;
-    transform: translateY(-0.4rem);
-    opacity: 0;
-    pointer-events: none;
-    transition:
-      opacity 0.18s,
-      transform 0.22s var(--ease);
+    border-radius: 100px;
   }
-
-  /* Little arrow pointing up at the button. */
-  .toast::before {
-    content: '';
-    position: absolute;
-    top: -0.35rem;
-    right: 0.9rem;
-    width: 0.7rem;
-    height: 0.7rem;
-    border: solid var(--edge);
-    border-width: 1px 0 0 1px;
-    background: inherit;
-    transform: rotate(45deg);
+  .hud .toolbar { top: var(--top); right: var(--side); padding: 3px; }
+  .toolbar :is(button,a) { width: 39px; height: 39px; }
+  .hud .toolbar svg { width: 19px; height: 19px; }
+  .hud .divider { width: 1px; height: 17px; background: #ffffff3d; margin: 0 4px; }
+  .hud .deck {
+    bottom: var(--bottom); left: 50%; transform: translateX(-50%);
+    padding: 6px; gap: 2px;
   }
-
-  .toast svg {
-    width: 1em;
-    color: #7ee08a;
+  .hud #playback {
+    width: 42px; height: 42px; flex: none; color: #201e1b;
+    background: var(--highlight); box-shadow: 0 2px 5px #0002;
   }
-
-  .toast.show {
-    transform: none;
-    opacity: 1;
+  .hud #playback svg { width: 18px; height: 18px; }
+  .hud .deck .divider { margin: 0 4px 0 10px; height: 20px; }
+  .deck [data-tab] {
+    position: relative; height: 42px; padding: 0 15px;
+    gap: 8px; font-size: 13px; letter-spacing: -.015em; font-weight: 570;
   }
-
-  /* ---- Phones: a floating sheet you can swipe away --------------------- */
-  @media (max-width: 640px) {
-    .dock {
-      --pad: 1.25rem;
-
-      left: 0.75rem;
-      right: 0.75rem;
-      bottom: calc(0.75rem + env(safe-area-inset-bottom));
-      width: auto;
-      transform: translateY(calc(100% + 2rem));
-    }
-
-    .dock.open {
-      transform: none;
-    }
-
-    /* Heading and buttons on one row, the tabs on the next, under a grip to drag by. */
-    .dock header {
-      flex-wrap: wrap;
-      padding-top: 1.5rem;
-      touch-action: none;
-    }
-
-    .dock header::before {
-      content: '';
-      position: absolute;
-      top: 0.6rem;
-      left: calc(50% - 1.125rem);
-      width: 2.25rem;
-      height: 4px;
-      border-radius: 2px;
-      background: #fff5;
-    }
-
-    [role='tablist'] {
-      order: 1;
-      flex: 0 0 100%;
-    }
-
-    [role='tab'] {
-      padding: 0.5em 0.4em;
-      font-size: 0.82rem;
-    }
-
-    .dock form {
-      max-height: 52dvh;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      padding-top: 1.1rem;
-    }
-
-    .swatch {
-      width: 2rem;
-      height: 2rem;
-    }
-
-    .grid:not([hidden]) {
-      grid-template-columns: 1fr;
-      gap: 1.25rem;
-    }
-
-    /* Two columns keep all six toppings on screen without scrolling. */
-    #pane-toppings {
-      grid-template-columns: 1fr 1fr;
-      gap: 0.5rem;
-    }
-
-    .topping {
-      column-gap: 0.45rem;
-      padding: 0.45rem 0.6rem 0.45rem 0.35rem;
-    }
-
-    .icon {
-      width: 2.4rem;
-      height: 2.4rem;
-    }
+  .hud .deck [data-tab] svg { width: 19px; height: 19px; }
+  @media (hover: hover) {
+    .hud .toolbar :is(button,a):hover, .deck [data-tab]:hover { background: #ffffff1f; }
+    .hud #playback:hover { background: white; transform: scale(1.04); }
   }
-
-  @media (max-width: 520px) {
-    .brand small {
-      display: none;
-    }
-
-    .brand {
-      padding-right: 0.9rem;
-    }
+  .hud .deck [aria-expanded=true] {
+    background: #ffffff30; box-shadow: inset 0 0 0 1px #ffffff26;
   }
-
+  #silly-count {
+    display: inline-grid; place-items: center; font-size: 11px; font-variant-numeric: tabular-nums;
+    border-radius: 50%; background: #ffffff25; width: 18px; height: 18px;
+  }
+  #silly-count[hidden] { display: none; }
+  .hud #options {
+    right: var(--side); top: calc(var(--top) + 60px); bottom: calc(var(--bottom) + 72px);
+    margin: auto 0; width: 338px; height: fit-content;
+    max-height: calc(100dvh - var(--top) - var(--bottom) - 132px);
+    display: flex; flex-direction: column; --glass: rgba(25, 24, 26, .87);
+    border-radius: 24px; overflow: hidden;
+  }
+  .hud #options[hidden] { display: none; }
+  .hud header, .hud footer, .hud .actions {
+    display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+  }
+  .hud header { padding: 16px 16px 10px 22px; }
+  .hud h2 { margin: 0; font-size: 20px; font-weight: 660; letter-spacing: -.035em; }
+  .hud [data-action=close] { background: var(--rule); width: 34px; height: 34px; }
+  .hud form {
+    overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #ffffff40 transparent;
+    padding: 0 20px;
+  }
+  .hud .actions { padding: 0 0 9px; border-bottom: 1px solid var(--rule); }
+  .hud .actions button, .hud footer button {
+    font-size: 13px; min-height: 36px; color: var(--highlight);
+  }
+  .hud .actions svg, .hud footer svg { width: 17px; height: 17px; }
+  .hud .actions button:hover, .hud footer button:hover { text-decoration: underline; }
+  .hud .topping {
+    display: grid; grid-template-columns: 54px 1fr; gap: 14px; align-items: center;
+    padding: 9px 0;
+  }
+  .hud .topping + .topping { border-top: 1px solid var(--rule); }
+  .hud #pane-silly:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 16px;
+  }
+  .hud #pane-silly .actions { grid-column: 1 / -1; border: 0; }
+  .hud #pane-silly .topping {
+    grid-template-columns: 40px 1fr; gap: 0 8px; padding: 8px 0 4px;
+    border-top: 1px solid var(--rule);
+  }
+  .hud #pane-silly .add { width: 40px; height: 40px; }
+  .hud #pane-silly .topping label { display: contents; }
+  .hud #pane-silly .topping label > span { font-size: 12px; align-self: end; line-height: 1.1; }
+  .hud #pane-silly .topping output { grid-column: 2; font-size: 12px; align-self: start; }
+  .hud #pane-silly .topping .add { grid-row: span 2; }
+  .hud #pane-silly .topping input { margin-top: 3px; }
+  @media (min-height: 670px) and (max-height: 800px) {
+    .hud #pane-toppings .topping { padding-block: 4px; }
+    .hud #pane-toppings .add { width: 47px; height: 47px; }
+  }
+  .hud .add { position: relative; width: 54px; height: 54px; background: #ffffff15; }
+  .hud .add[aria-pressed=true] { background: #ffffff26; }
+  .hud .icon { width: 100%; height: 100%; background: var(--preview) center / 120% no-repeat; }
+  .hud .add .badge {
+    position: absolute; bottom: -1px; right: -1px;
+    width: 16px; height: 16px; border-radius: 50%; stroke-width: 1.8;
+    background: #504946; color: var(--highlight); box-shadow: 0 0 0 2px #242225;
+  }
+  .hud .add[aria-pressed=true] .badge { background: var(--highlight); color: #232124; }
+  .add[aria-pressed=true] .badge path:first-child,
+  .add[aria-pressed=false] .badge path:last-child { display: none; }
+  .hud .add:hover { box-shadow: 0 0 0 2px var(--highlight); }
+  .hud .topping label, .hud .setting { display: grid; grid-template-columns: 1fr auto; gap: 3px; align-items: center; }
+  .hud .setting { margin: 10px 0; }
+  .hud output { color: var(--highlight); font-variant-numeric: tabular-nums; font-weight: 590; }
+  .hud input[type=range] {
+    grid-column: 1 / -1; width: 100%; height: 24px; margin: 0; cursor: pointer;
+    appearance: none; background: transparent; border-radius: 5px;
+  }
+  .hud input::-webkit-slider-runnable-track {
+    background: linear-gradient(to right,var(--highlight) var(--p),#ffffff36 var(--p)); height: 5px; border-radius: 5px;
+  }
+  .hud input::-moz-range-track { background: #ffffff36; height: 5px; border-radius: 5px; }
+  .hud input::-moz-range-progress { background: var(--highlight); height: 5px; }
+  .hud input::-webkit-slider-thumb {
+    appearance: none; width: 17px; height: 17px; border-radius: 50%; margin-top: -6px;
+    background: var(--highlight); border: none; box-shadow: 0 1px 4px #0005;
+  }
+  .hud input::-moz-range-thumb { background: var(--highlight); border: 2px solid white; border-radius: 50%; }
+  .hud .directions { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 16px; background: #ffffff14; }
+  .hud .directions label, .hud .look { position: relative; cursor: pointer; text-align: center; }
+  .hud .directions span { display: block; padding: 10px; border-radius: 13px; }
+  .hud .directions :checked + span { background: var(--highlight); color: #232124; }
+  .hud input[type=radio] { position: absolute; inset: 0; margin: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+  .hud [data-pane=looks]:not([hidden]) { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px 10px; padding: 6px 0 14px; }
+  .hud .look { font-size: 12px; border-radius: 16px; }
+  .hud .look span {
+    display: block; aspect-ratio: 1; border-radius: 15px; margin: 0 auto 7px;
+    background: var(--preview, #ffffff15) center / cover;
+  }
+  .hud .look:has(:checked) { color: var(--highlight); }
+  .hud .look :checked + span { box-shadow: 0 0 0 2px #242225, 0 0 0 5px var(--highlight); }
+  .hud footer { padding: 11px 20px; border-top: 1px solid var(--rule); }
+  .hud footer [data-action=done] { background: var(--highlight); color: #232124; padding: 0 24px; }
+  #notice {
+    top: calc(var(--top) + 53px); right: var(--side); z-index: 10;
+    color: white; border-radius: 24px; padding: 10px 18px;
+    pointer-events: none; opacity: 0; transition: opacity .2s;
+  }
+  #notice.show { opacity: 1; }
+  @media (max-width: 760px) and (orientation: portrait) {
+    .hud { --side: 12px; --bottom: max(12px, env(safe-area-inset-bottom)); --top: max(14px, env(safe-area-inset-top)); }
+    .hud .toolbar { padding: 2px; }
+    .hud .toolbar :is(button,a) { width: 44px; height: 44px; }
+    .hud .deck { width: min(410px, 100% - 24px); padding: 5px 8px; gap: 0; border-radius: 28px; }
+    .hud .deck .divider { margin: 0 4px 0 9px; }
+    .deck [data-tab] { flex: 1; flex-direction: column; padding: 0; gap: 3px; height: 50px; font-size: 10.5px; border-radius: 21px; }
+    .hud #playback { width: 44px; height: 44px; }
+    #silly-count { position: absolute; right: 7%; top: 4px; width: 14px; height: 14px; font-size: 9px; }
+    .hud #options {
+      width: min(430px, 100% - 24px); left: 0; right: 0; top: auto; margin: 0 auto;
+      bottom: calc(var(--bottom) + 76px); max-height: 46dvh; border-radius: 22px;
+    }
+    .hud .topping { padding-block: 6px; }
+    .hud .setting { margin-block: 6px; gap: 1px; }
+    .hud .setting:last-child { margin-bottom: 0; }
+    .hud .directions span { padding: 7px; }
+    .hud #pane-silly { gap: 0 12px; }
+    .hud #pane-silly .topping { padding: 6px 0 1px; }
+    .hud #pane-silly .topping input { margin-top: 0; }
+    .hud [data-pane=looks] .look span { max-width: 88px; }
+    .hud header { touch-action: none; }
+    .hud header, .hud footer { padding-block: 8px; }
+    .hud .actions { padding-bottom: 4px; }
+    .hud h2 { font-size: 21px; }
+  }
+  @media (orientation: landscape) and (max-height: 540px) {
+    .hud { --side: 10px; --top: 10px; --bottom: 10px; }
+    .hud .deck { left: 10px; transform: none; padding: 4px; }
+    .deck [data-tab] { width: 55px; font-size: 10px; height: 50px; flex-direction: column; gap: 3px; padding: 0; }
+    .hud .deck .divider, #silly-count { display: none; }
+    .hud #playback { width: 40px; height: 40px; }
+    .hud #options { top: 62px; bottom: var(--bottom); width: min(45vw, 338px); max-height: calc(100dvh - 74px); }
+    .hud header, .hud footer { padding-block: 5px; }
+  }
+  @media (orientation: landscape) and (max-width: 540px) {
+    .hud #options { bottom: 78px; max-height: calc(100dvh - 140px); width: calc(100% - 20px); }
+  }
   @media (max-width: 360px) {
-    .brand span {
-      display: none;
-    }
-
-    .brand {
-      padding: 0.3rem;
-    }
+    .hud form { padding-inline: 12px; }
+    .hud .deck [data-tab] { font-size: 10px; }
+    .hud .deck #playback { margin-inline: 1px; }
   }
-
   @media (prefers-reduced-motion: reduce) {
-    .dock,
-    .dock form,
-    [role='tabpanel'],
-    .bar,
-    .swatch,
-    .toolbar button {
-      transition: none;
-      animation: none;
-    }
+    .hud * { transition: none !important; }
   }
 </style>

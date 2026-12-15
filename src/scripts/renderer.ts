@@ -47,8 +47,6 @@ export interface Grain {
 
 export interface Material {
   map?: WebGLTexture | null;
-  /** How many times the map repeats across the UVs, where it isn't once: the other maps always span them once. */
-  mapRepeat?: [number, number];
   /** Multiplies the map, in linear light. */
   color?: Vec3;
   normalMap?: WebGLTexture | null;
@@ -57,10 +55,11 @@ export interface Material {
   rough?: number;
   /** A thin glossy coat over the surface, 0 to 1. */
   clearcoat?: number;
+  metal?: boolean;
+  enamel?: boolean;
+  glow?: number;
   /** Fine tiling grain layered over the colour, roughness and normals. */
   grain?: Grain;
-  /** A close-up photo of melted cheese, laid over the parts of the map that are cheese-coloured. */
-  cheese?: WebGLTexture | null;
   /** Draw the inside faces instead of the outside ones. */
   inside?: boolean;
   casts?: boolean;
@@ -90,9 +89,9 @@ const times = (c: Vec3, k: number): Vec3 => [c[0] * k, c[1] * k, c[2] * k];
 // Key light from behind and to the side, low enough to rake across the
 // surface: it picks out every bubble and glints off the grease.
 const SUN_AT: Vec3 = [-3.2, 3.1, -2.4];
-const SUN = times(srgb('#ffe9cc'), 2.1);
+const SUN = times(srgb('#fff3e4'), 2.1);
 const FILL_FROM = normalize([2.5, 2.5, 3]);
-const FILL = times(srgb('#ffe2c4'), 0.55);
+const FILL = times(srgb('#ffe9da'), 0.55);
 const SKY = times(srgb('#fff1dc'), 0.4);
 const GROUND = times(srgb('#a8571a'), 0.4);
 /** Fog in the backdrop's glow, so the far edge of the biggest pizza melts into it. */
@@ -101,7 +100,7 @@ const FOG_NEAR = 3.5;
 const FOG_FAR = 12;
 /** How bright the studio reflections are overall. */
 const ENVIRONMENT = 0.35;
-const EXPOSURE = 0.82;
+const EXPOSURE = 0.74;
 
 const SHADOW_SIZE = 2048;
 /** Half the width of the square of ground the shadow map covers. */
@@ -179,7 +178,7 @@ export function createRenderer(gl: GL): Renderer {
   const backdropTexture = createTexture(gl, backdropCanvas(), { srgb: true, flat: true });
 
   // Each sampler keeps one texture unit for good.
-  const units = ['uMap', 'uNormalMap', 'uRoughMap', 'uGrainMap', 'uCheeseMap', 'uEnv', 'uShadowMap'];
+  const units = ['uMap', 'uNormalMap', 'uRoughMap', 'uGrainMap', 'uEnv', 'uShadowMap'];
   gl.useProgram(program.handle);
   units.forEach((name, unit) => gl.uniform1i(u[name], unit));
 
@@ -230,16 +229,14 @@ export function createRenderer(gl: GL): Renderer {
     bind(1, m.normalMap ?? level);
     bind(2, m.roughMap ?? white);
     bind(3, grain ?? white);
-    bind(4, m.cheese ?? white);
-    gl.uniform2fv(u.uMapRepeat, m.mapRepeat ?? [1, 1]);
     gl.uniform3fv(u.uColor, m.color ?? [1, 1, 1]);
     gl.uniform1f(u.uRough, m.rough ?? 1);
     gl.uniform1f(u.uNormalScale, m.normalScale ?? 1);
+    gl.uniform2f(u.uFinish, m.metal ? 1 : m.enamel ? -1 : 0, m.glow ?? 0);
     gl.uniform1f(u.uClearcoat, m.clearcoat ?? 0);
     gl.uniform2fv(u.uGrainRepeat, m.grain?.repeat ?? [1, 1]);
     gl.uniform1f(u.uGrainTint, m.grain?.tint ?? 0);
     gl.uniform1f(u.uGrainBump, m.grain?.bump ?? 0);
-    gl.uniform1f(u.uCheesy, m.cheese ? 1 : 0);
     gl.uniform1f(u.uShadowed, shadows && m.receives ? 1 : 0);
     gl.cullFace(m.inside ? gl.FRONT : gl.BACK);
   }
@@ -328,9 +325,9 @@ export function createRenderer(gl: GL): Renderer {
       gl.uniformMatrix4fv(u.uShadow, false, shadowMatrix);
       gl.uniform3fv(u.uEye, view.eye);
       gl.uniform1f(u.uFog, stage ? 0 : 1);
-      gl.activeTexture(gl.TEXTURE5);
+      gl.activeTexture(gl.TEXTURE0 + 4);
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, environment);
-      bind(6, shadowMap);
+      bind(5, shadowMap);
       let material: Material | null = null;
       for (const { mesh, matrix } of items) {
         if (mesh.material !== material) useMaterial((material = mesh.material), shadows);

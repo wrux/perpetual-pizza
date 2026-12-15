@@ -31,7 +31,6 @@ const heroAlt =
   <header class="top">
     <a class="home" href="/">
       <Logo />
-      <span>Perpetual Pizza</span>
     </a>
     <a class="button small" href="/">Watch the pizza</a>
   </header>
@@ -109,19 +108,18 @@ const heroAlt =
         <h2>Make your own pizza</h2>
       </div>
       <div class="body">
-        <p>Open <b>Customise</b> on the <a href="/">pizza page</a> and change any of these.</p>
+        <p>Use the controls at the bottom of the <a href="/">pizza page</a> to customise your pizza.</p>
         <ul class="tiles">
           <li><b>Toppings</b><span>Pepperoni, mushroom, basil, olives, jalapeño and ham, as many or as few as you like.</span></li>
-          <li><b>Motion</b><span>How fast it zooms, how much it spins, and whether it zooms in or out.</span></li>
-          <li><b>Camera</b><span>The viewing angle and the lens.</span></li>
+          <li><b>Motion</b><span>Set the speed, spin, zoom direction, camera angle and field of view.</span></li>
+          <li><b>Silly</b><span>Try rubber ducks, traffic cones and 19 more unexpected toppings.</span></li>
           <li>
-            <b>Look</b>
+            <b>Looks</b>
             <span class="chips">{looks.map((l) => <span>{l}</span>)}</span>
           </li>
         </ul>
         <p>
-          Every setting is saved in the page's address, so the share button copies a link to exactly your pizza. Press
-          <kbd>F</kbd> for fullscreen.
+          Use <b>Copy link</b> to share your pizza. Press <kbd>Space</kbd> to pause or resume the animation and <kbd>F</kbd> for fullscreen.
         </p>
       </div>
     </section>
@@ -153,7 +151,6 @@ const heroAlt =
             <p>
               The videos were replaced by a super-lightweight pizza engine that Callum wrote in WebGL2. The pizza is
               drawn live in the browser, so everything about it can change: the toppings, speed, spin, camera and look.
-              The whole first visit is about 235 KB.
             </p>
           </li>
         </ol>
@@ -292,7 +289,7 @@ const heroAlt =
 
   .home :global(svg) {
     flex: none;
-    width: 2rem;
+    width: 6.5rem;
   }
 
   /* ---- Buttons ----------------------------------------------------------- */
@@ -718,7 +715,7 @@ const heroAlt =
   }
 
   .finale :global(svg) {
-    width: 4.5rem;
+    width: 9rem;
   }
 
   .finale h2 {

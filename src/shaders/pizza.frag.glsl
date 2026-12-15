@@ -15,35 +15,23 @@ uniform sampler2D uMap;
 uniform sampler2D uNormalMap;
 uniform sampler2D uRoughMap;
 uniform sampler2D uGrainMap;
-uniform sampler2D uCheeseMap;
 uniform sampler2DArray uEnv;
 uniform sampler2DShadow uShadowMap;
 uniform mat4 uView;
 uniform mat4 uShadow;
 uniform vec3 uEye;
-uniform vec2 uMapRepeat;
 uniform vec3 uColor;
 uniform float uRough;
 uniform float uNormalScale;
 uniform float uClearcoat;
+uniform vec2 uFinish; // finish (steel 1, enamel -1), emission
 uniform vec2 uGrainRepeat;
 uniform float uGrainTint;
 uniform float uGrainBump;
-uniform float uCheesy;
 uniform float uShadowed;
 uniform float uFog;
 
 const float PI = 3.14159265;
-/** How many times the cheese close-up repeats across the pizza. Sets how big its browned patches are. */
-const float CHEESE_REPEAT = 1.5;
-/**
- * How strongly the photo's light and dark patches show, 0 to 1. At full
- * strength its browning is so busy that it competes with the toppings.
- */
-const float CHEESE_DETAIL = 0.45;
-/** The photo's average colour in linear light, measured from the cropped tile. */
-const vec3 CHEESE_AVERAGE = vec3( 0.343, 0.213, 0.129 );
-const vec3 LUMA = vec3( 0.3, 0.59, 0.11 );
 #include <display>
 
 /** The studio around the pizza in direction d, blurred to suit a surface this rough. */
@@ -85,22 +73,15 @@ void main() {
   vec3 V = normalize( uEye - vWorld );
 
   /* Colour: the map, fine grain, and real mottling wherever the map is cheese. */
-  vec3 albedo = texture( uMap, vUv * uMapRepeat ).rgb * uColor;
+  vec4 surface = texture( uMap, vUv );
+  // Keep the openings between the seeds in the pepper slices.
+  if ( surface.a < 0.45 ) discard;
+  vec3 albedo = surface.rgb * uColor;
   vec2 grainUv = vUv * uGrainRepeat;
   vec3 grain = texture( uGrainMap, grainUv ).rgb;
   albedo *= 1.0 + ( grain.r - 0.5 ) * uGrainTint;
-  // The painted map decides where cheese is, by its colour: cheese is yellow,
-  // sauce and grease stains are red. There the photo only varies it, by how
-  // far each of its texels sits from the photo's own average.
-  vec2 cheeseUv = ( vUv - 0.5 ) * CHEESE_REPEAT;
-  vec3 cheeseRaw = texture( uCheeseMap, cheeseUv ).rgb;
-  float cheeseLight = dot( cheeseRaw, LUMA );
-  float cheesy = uCheesy * smoothstep( 0.3, 0.55, albedo.g / max( albedo.r, 0.001 ) );
-  albedo *= mix( vec3( 1.0 ), pow( cheeseRaw / CHEESE_AVERAGE, vec3( CHEESE_DETAIL ) ), cheesy );
-
   float rough = uRough * texture( uRoughMap, vUv ).g;
   rough = clamp( rough + ( grain.g - 0.5 ) * uGrainTint, 0.05, 1.0 );
-  rough = clamp( rough + ( 0.25 - cheeseLight ) * 0.5 * cheesy, 0.05, 1.0 );
 
   /* Normal: the map's, tilted into the surface by a frame worked out from how position and uv change across the pixel. */
   vec3 q0 = dFdx( vWorld );
@@ -124,13 +105,6 @@ void main() {
     float dv = texture( uGrainMap, grainUv + vec2( 0.0, e ) ).b - grain.b;
     N = normalize( N - ( T * du + B * dv ) * uGrainBump );
   }
-  {
-    // Browned patches of cheese are darker and raised, so treat darkness as height.
-    float e = 1.5 / 2048.0;
-    float du = dot( texture( uCheeseMap, cheeseUv + vec2( e, 0.0 ) ).rgb, LUMA ) - cheeseLight;
-    float dv = dot( texture( uCheeseMap, cheeseUv + vec2( 0.0, e ) ).rgb, LUMA ) - cheeseLight;
-    N = normalize( N + ( T * du + B * dv ) * cheesy );
-  }
 
   // A surface that curves within a pixel can't be mirror-smooth: roughen it to stop it sparkling.
   vec3 curve = max( abs( dFdx( Ng ) ), abs( dFdy( Ng ) ) );
@@ -141,7 +115,7 @@ void main() {
   /* Shadow of the key light, softened by averaging nine nearby tests. */
   float lit = 1.0;
   if ( uShadowed > 0.5 ) {
-    vec3 at = ( uShadow * vec4( vWorld + normalize( vNormal ) * 0.01, 1.0 ) ).xyz * 0.5 + 0.5;
+    vec3 at = ( uShadow * vec4( vWorld + normalize( vNormal ) * 0.0035, 1.0 ) ).xyz * 0.5 + 0.5;
     if ( all( greaterThan( at, vec3( 0.0 ) ) ) && all( lessThan( at, vec3( 1.0 ) ) ) ) {
       lit = 0.0;
       for ( int y = - 1; y <= 1; y ++ ) {
@@ -183,6 +157,19 @@ void main() {
   diffuse += albedo * ( 1.0 - once - again ) * around;
 
   vec3 colour = diffuse + shine;
+  if ( uFinish.y > 0.0 ) {
+    float tip = smoothstep( 0.0, 1.0, vUv.y );
+    colour *= 0.3 + tip;
+    colour += uFinish.y * tip * ( albedo + vec3( 0.8, 0.9, 0.2 ) * tip * tip );
+  }
+  if ( uFinish.x > 0.5 ) {
+    // Polished steel reflects the studio and the warm pizza below it.
+    vec3 reflected = reflect( -V, N );
+    vec3 bounce = mix( GROUND, SKY, smoothstep( -0.1, 0.25, reflected.y ) );
+    float strip = smoothstep( 0.85, 1.0, sin( 13.0 * reflected.y + 4.0 * reflected.x ) );
+    colour = albedo * ( 0.19 * bounce + 0.2 * diffuse + 6.0 * shine + 0.65 * strip );
+    colour *= 0.65 + 0.35 * vUv.y;
+  }
   if ( uClearcoat > 0.0 ) {
     float NgoV = clamp( dot( Ng, V ), 0.0, 1.0 );
     vec2 cc = reflectance( NgoV, coatRough );
@@ -190,6 +177,16 @@ void main() {
     colour = colour * ( 1.0 - uClearcoat * ( 0.04 + 0.96 * pow( 1.0 - NgoV, 5.0 ) ) ) + coat * uClearcoat;
   }
 
+  if ( uFinish.x < -0.5 ) {
+    // Two broad softbox reflections and a warm bounce off the sauce.
+    vec3 ray = reflect( -V, N );
+    float windowLight = smoothstep( 0.89, 0.97, dot( ray, normalize( vec3( -0.6, 0.5, -0.65 ) ) ) );
+    float rimLight = smoothstep( 0.88, 1.0, dot( ray, normalize( vec3( 0.8, 0.2, -0.55 ) ) ) );
+    float edge = pow( 1.0 - NoV, 3.0 );
+    colour += vec3( 0.38 * windowLight + 0.21 * rimLight + 0.12 * edge );
+    colour *= mix( vec3( 0.6, 0.41, 0.35 ), vec3( 1.0 ), smoothstep( 0.0, 0.8, vUv.y ) );
+    colour += vec3( 0.11, 0.038, 0.01 ) * max( -N.y, 0.0 );
+  }
   colour = mix( colour, FOG, uFog * smoothstep( FOG_NEAR, FOG_FAR, vDepth ) );
   oColor = vec4( display( colour ), 1.0 );
   oNormal = vec4( normalize( mat3( uView ) * vNormal ) * 0.5 + 0.5, 1.0 );

@@ -11,9 +11,15 @@
       "src": "/android-chrome-512x512.png",
       "sizes": "512x512",
       "type": "image/png"
+    },
+    {
+      "src": "/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
-  "theme_color": "#d00000",
-  "background_color": "#d00000",
+  "theme_color": "#123be0",
+  "background_color": "#f5ebd7",
   "display": "standalone"
 }

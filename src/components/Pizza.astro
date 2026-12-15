@@ -27,7 +27,7 @@ import Options from './Options.astro';
     throw error;
   });
   progress('Plating up', 0.9);
-  await initPanel(pizza);
+  initPanel(pizza);
   progress('Ready', 1);
 
   // Lift the loader only once everything is drawn and a couple of frames have run smoothly behind it.
