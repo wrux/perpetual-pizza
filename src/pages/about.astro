@@ -1,7 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Wordmark from '../components/Wordmark.astro';
-import ZoomDemo from '../components/ZoomDemo.astro';
 
 const archive = [
   'Pepperoni and mushroom', 'Jalapeño and crumbled meat', 'Crumbled white cheese',
@@ -47,12 +46,10 @@ const description = 'How a looping pizza GIF became a 3D pizza you can spin, sea
 
     <section id="how" class="blue">
       <div class="wrap split">
-        <ZoomDemo />
+        <h2>Where’s<br/>the loop?</h2>
         <div>
-          <h2>Where’s the loop?</h2>
-          <p>Follow the smallest crust you can see. By the time it fills the screen, the next pizza has taken its place.</p>
-          <p>Each pizza is a fifth the size of the one around it. Once the camera has zoomed in five times, the stack resets. The pizzas line up, so the jump disappears. This picture inside a picture is called the <strong>Droste effect</strong>.</p>
-          <p>On the <a href="/">live pizza</a>, your browser draws every frame in 3D with WebGL2. You can change the speed, reverse the zoom or add a few rubber ducks mid-spin.</p>
+          <p>Each pizza has a tiny copy of itself in the middle. Zoom in fivefold and the copy fits exactly where the original started. That’s when the loop resets.</p>
+          <p>This picture inside a picture is called the <strong>Droste effect</strong>. <a href="/">Watch the centre of the pizza</a> and see if you can spot the reset.</p>
         </div>
       </div>
     </section>
@@ -199,7 +196,6 @@ const description = 'How a looping pizza GIF became a 3D pizza you can spin, sea
     .hero p { margin: 1.3rem auto; max-width: 21rem; }
     .play { padding: .8rem 1.2rem; }
     .box { width: min(100%, 420px); justify-self: center; }
-    .blue .split div { order: -1; }
     .story h3 { margin-top: 2.4rem; }
     .archive { gap: 1rem .7rem; }
     .archive a { font-size: .8rem; }
