@@ -9,10 +9,12 @@ const archive = [
 ];
 const sizes = '(max-width: 760px) min(88vw, 420px), (max-width: 1200px) 46vw, 570px';
 const title = 'About Perpetual Pizza | The never ending digital pizza';
+const boxAlt = 'A cream pizza box printed with the Perpetual Pizza logo, blue checkers and illustrated toppings';
 const description = 'How a looping pizza GIF became a 3D pizza you can spin, season and share. A web toy by Callum Bonnyman.';
 ---
 
-<Layout title={title} description={description} path="/about" pageType="AboutPage" paper>
+<Layout title={title} description={description} path="/about" pageType="AboutPage" paper
+  cover="/about/box-share.jpg" coverSize={1200} coverAlt={boxAlt}>
   <header class="wrap">
     <a class="logo" href="/" aria-label="Perpetual Pizza home"><Wordmark /></a>
     <nav aria-label="About this project">
@@ -36,8 +38,9 @@ const description = 'How a looping pizza GIF became a 3D pizza you can spin, sea
       <a class="box" href="/" aria-label="Open the box and play with Perpetual Pizza">
         <picture>
           <source media="(prefers-color-scheme: dark)" type="image/avif" srcset="/about/box-dark-480.avif 480w, /about/box-dark-960.avif 960w" sizes={sizes} />
+          <source media="(prefers-color-scheme: dark)" type="image/webp" srcset="/about/box-dark.webp" />
           <source type="image/avif" srcset="/about/box-light-480.avif 480w, /about/box-light-960.avif 960w" sizes={sizes} />
-          <img src="/about/pizza.jpg" alt="Perpetual Pizza" width="1200" height="941" fetchpriority="high"/>
+          <img src="/about/box-light.webp" alt={boxAlt} width="960" height="753" fetchpriority="high"/>
         </picture>
       </a>
     </section>
