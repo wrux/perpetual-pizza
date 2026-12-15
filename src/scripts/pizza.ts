@@ -28,6 +28,8 @@ import {
 import { clamp01, makeNoise, mix, mulberry32, normalMap, smoothstep, type Maps } from './paint';
 import type { PaintJob } from './paint.worker';
 import { createRenderer, srgb, type Item, type Material, type Mesh, type View } from './renderer';
+import labels from './silly.json';
+import { crystals, hardware, toyGeometry, toyMaterial } from './extras';
 import photoManifest from './topping-photos.json';
 
 /**
@@ -37,14 +39,9 @@ import photoManifest from './topping-photos.json';
  * silently reset and nobody can tell.
  */
 
-export interface ToppingCounts {
-  pepperoni: number;
-  mushroom: number;
-  basil: number;
-  olive: number;
-  jalapeno: number;
-  ham: number;
-}
+type Silly = keyof typeof labels;
+const specials = Object.keys(labels) as Silly[];
+export type ToppingCounts = Record<PhotoKind | Silly, number>;
 
 export interface PizzaConfig {
   /** Seconds for one level to zoom into the next. Lower = faster. */
@@ -65,7 +62,10 @@ export interface PizzaConfig {
 export const defaultConfig: PizzaConfig = {
   cycleSeconds: 7 / 3.35,
   spinTurns: -0.4,
-  toppings: { pepperoni: 12, mushroom: 12, basil: 12, olive: 12, jalapeno: 12, ham: 12 },
+  toppings: {
+    ...Object.fromEntries(specials.map((key) => [key, 0])) as Record<Silly, number>,
+    pepperoni: 12, mushroom: 12, basil: 12, olive: 12, jalapeno: 12, ham: 12,
+  },
   direction: 1,
   elevation: 41,
   fov: 42,
@@ -84,16 +84,13 @@ const PIXEL_SIZE = 12;
 /** Start-up progress: a human caption and a 0..1 fraction. */
 export type ProgressCallback = (caption: string, fraction: number) => void;
 
-export interface Previews {
-  looks: Record<EffectName, string>;
-  toppings: Record<keyof ToppingCounts, string>;
-}
-
 export interface PizzaController {
   config: PizzaConfig;
+  pause(value: boolean): void;
+  frameEditor(right: number, bottom: number): void;
   update(patch: Partial<PizzaConfig>): void;
-  /** Render small PNG data URLs of every look and every topping, for the options panel. */
-  renderPreviews(size?: number): Promise<Previews>;
+  /** Render only the previews for the active editor, one at a time. */
+  previews(section: string, show: (key: string, url: string) => void): Promise<void>;
 }
 
 /** Planar bounds of an extruded topping, shared by its UV map and its painter. */
@@ -165,7 +162,7 @@ function crustGeometry(seed: number, tex: Painted) {
     // Radial component of the tube offset (positive = outside of the ring).
     const radial = dx * Math.cos(ring) + dy * Math.sin(ring);
     const tube = Math.atan2(dz, radial);
-    const puff = 0.8 + n.fbm(t * 12, 2.5, 3, 0.5, 12) * 0.5;
+    const puff = 0.64 + n.fbm(t * 17, 2.5, 3, 0.5, 17) * 0.72;
     // Fatter on the outside edge, melting into the cheese on the inside.
     const outward = Math.cos(tube) * 0.5 + 0.5;
     const bumps = sampleHeight(tex, t, 1 - geo.uv[i * 2 + 1]) - 0.4;
@@ -173,7 +170,7 @@ function crustGeometry(seed: number, tex: Painted) {
     // The mesh is laid flat with geometry +z facing down.
     p[i * 3] = cx + dx * s;
     p[i * 3 + 1] = cy + dy * s;
-    p[i * 3 + 2] = dz * s * (dz > 0 ? 0.5 : 1.35);
+    p[i * 3 + 2] = dz * s * (dz > 0 ? 0.5 : 1.03 + (puff - 1) * 0.8);
   }
   return weldNormals(geo);
 }
@@ -296,6 +293,7 @@ function displaceRing(geo: Geometry, tex: Painted) {
 /* ------------------------------------------------------------------ */
 
 type Kind = keyof ToppingCounts;
+type PhotoKind = keyof typeof photoManifest.toppings;
 
 /** One topping cut out of a photo: its outline as radii from the tile centre, as fractions of the tile. */
 interface PhotoCutout {
@@ -311,7 +309,7 @@ interface PhotoSheet {
   normalMap: WebGLTexture;
   cutouts: PhotoCutout[];
 }
-type PhotoSet = Partial<Record<Kind, PhotoSheet>>;
+type PhotoSet = Partial<Record<PhotoKind, PhotoSheet>>;
 
 /** How far a cut-out's widest point sits from its tile centre. Must match tools/cutout.mjs. */
 const PHOTO_FILL = 0.46;
@@ -339,23 +337,23 @@ interface PhotoLook {
 }
 
 /** Real-world shape and finish of each photographed topping: the photo only gives its outline and colour. */
-const PHOTO_LOOK: Record<Kind, PhotoLook> = {
-  pepperoni: { radius: 0.07, thick: 0.0055, rough: 0.42, clearcoat: 0.3, tint: '#d2d2d2', relief: 1, grain: 2, cup: 0.004, wave: 0.002, buckle: 0.002, fold: 0 },
-  mushroom: { radius: 0.062, thick: 0.009, rough: 0.5, clearcoat: 0, tint: '#d2d2d2', relief: 1, grain: 2, cup: 0.002, wave: 0.002, buckle: 0.004, fold: 0 },
+const PHOTO_LOOK: Record<PhotoKind, PhotoLook> = {
+  pepperoni: { radius: 0.078, thick: 0.009, rough: 0.35, clearcoat: 0.3, tint: '#ededed', relief: 0.65, grain: 1, cup: 0.007, wave: 0.004, buckle: 0.002, fold: 0 },
+  mushroom: { radius: 0.073, thick: 0.015, rough: 0.5, clearcoat: 0, tint: '#ededed', relief: 0.65, grain: 1, cup: 0.002, wave: 0.002, buckle: 0.004, fold: 0 },
   // Fresh basil goes on after the oven: bright, smooth, creased down the middle.
-  basil: { radius: 0.095, thick: 0.0018, rough: 0.5, clearcoat: 0, tint: '#f4f4f4', relief: 0.7, grain: 0.5, cup: 0.002, wave: 0.004, buckle: 0.005, fold: 0.007 },
+  basil: { radius: 0.095, thick: 0.0018, rough: 0.5, clearcoat: 0, tint: '#d7edba', relief: 0.7, grain: 0.5, cup: 0.002, wave: 0.004, buckle: 0.005, fold: 0.009 },
   // Baked olive slices: matt black flesh with a soft wet sheen, not a mirror gloss.
-  olive: { radius: 0.05, thick: 0.009, rough: 0.4, clearcoat: 0.25, tint: '#d8d8d8', relief: 0.8, grain: 1, cup: 0, wave: 0.001, buckle: 0.001, fold: 0 },
-  jalapeno: { radius: 0.05, thick: 0.007, rough: 0.36, clearcoat: 0.3, tint: '#d2d2d2', relief: 1, grain: 2, cup: 0, wave: 0.001, buckle: 0, fold: 0 },
-  ham: { radius: 0.066, thick: 0.004, rough: 0.5, clearcoat: 0, tint: '#d2d2d2', relief: 1, grain: 2, cup: 0.004, wave: 0.004, buckle: 0.008, fold: 0 },
+  olive: { radius: 0.05, thick: 0.016, rough: 0.4, clearcoat: 0.25, tint: '#d8d8d8', relief: 0.8, grain: 1, cup: 0, wave: 0.001, buckle: 0.001, fold: 0 },
+  jalapeno: { radius: 0.056, thick: 0.014, rough: 0.36, clearcoat: 0.3, tint: '#ededed', relief: 0.65, grain: 1, cup: 0, wave: 0.001, buckle: 0, fold: 0 },
+  ham: { radius: 0.066, thick: 0.008, rough: 0.5, clearcoat: 0, tint: '#ededed', relief: 0.65, grain: 1, cup: 0.004, wave: 0.004, buckle: 0.008, fold: 0 },
 };
 
 /** Fetch every topping atlas listed in the manifest. A topping whose atlas fails to load is left off the pizza. */
 async function loadPhotos(gl: GL): Promise<PhotoSet> {
   const set: PhotoSet = {};
-  const sheets = photoManifest.toppings as Partial<Record<Kind, { file: string; cutouts: PhotoCutout[] }>>;
+  const sheets = photoManifest.toppings as Partial<Record<PhotoKind, { file: string; cutouts: PhotoCutout[] }>>;
   await Promise.all(
-    (Object.keys(sheets) as Kind[]).map(async (kind) => {
+    (Object.keys(sheets) as PhotoKind[]).map(async (kind) => {
       const sheet = sheets[kind]!;
       try {
         const image = await loadImage(sheet.file);
@@ -371,31 +369,6 @@ async function loadPhotos(gl: GL): Promise<PhotoSet> {
     }),
   );
   return set;
-}
-
-/**
- * Photographs for the base of the pizza, made by tools/cutout.mjs. Either is
- * null when it is missing, and the painted version is used on its own.
- */
-interface BasePhotos {
-  /** The crust unwrapped around the ring. */
-  crust: WebGLTexture | null;
-  /** A close-up of melted cheese, tiled over the painted cheese to give it a real surface. */
-  cheeseDetail: WebGLTexture | null;
-}
-
-async function loadBasePhotos(gl: GL): Promise<BasePhotos> {
-  const files = photoManifest as { crust: string | null; cheeseDetail: string | null };
-  const load = (file: string | null, options: TextureOptions) =>
-    file
-      ? loadImage(file)
-          .then((image) => createTexture(gl, image, { srgb: true, anisotropy: 8, ...options }))
-          .catch(() => null)
-      : null;
-  const crust = load(files.crust, { wrap: 'repeat', wrapV: 'mirror' });
-  // Mirrored, so the photo meets itself at every repeat and no seam shows.
-  const cheeseDetail = load(files.cheeseDetail, { wrap: 'mirror' });
-  return { crust: await crust, cheeseDetail: await cheeseDetail };
 }
 
 /** A photo has no depth, so fake some: treat brightness as height. Read at half size, which also softens it. */
@@ -459,7 +432,7 @@ function ringSlab(outer: Point[], inner: Point[], b: Bounds, thick: number) {
  * Model for one photo cut-out: a slice with the photo's outline, mapped to its
  * tile of the atlas, then bent a little so it isn't a flat sticker.
  */
-function photoGeometry(kind: Kind, cut: PhotoCutout, tile: number, tiles: number, seed: number) {
+function photoGeometry(kind: PhotoKind, cut: PhotoCutout, tile: number, tiles: number, seed: number) {
   const look = PHOTO_LOOK[kind];
   const widest = Math.max(...cut.outer);
   const W = look.radius / PHOTO_FILL; // world width of the whole tile
@@ -496,6 +469,7 @@ function photoGeometry(kind: Kind, cut: PhotoCutout, tile: number, tiles: number
     p.z +=
       look.fold * Math.pow(Math.min(across, 1.4), 1.4) +
       look.cup * rr ** 3 +
+      (kind === 'mushroom' ? 0.009 * (1 - rr * rr) : 0) +
       look.wave * (Math.sin(a * 2 + p2) + 0.6 * Math.sin(a * 3 + p3)) * rr * rr +
       look.buckle * (noise.fbm(p.x * 22 + 3, p.y * 22 + 8, 2) - 0.5);
   });
@@ -563,21 +537,27 @@ function paintInWorker(job: PaintJob): Promise<Painted> {
     worker.onerror = reject;
     worker.onmessage = ({ data }: MessageEvent<Maps>) => {
       worker.terminate();
-      const image = (bytes: Uint8ClampedArray) => new ImageData(bytes, data.width, data.height);
+      const image = (bytes: Uint8ClampedArray<ArrayBuffer>) => new ImageData(bytes, data.width, data.height);
       resolve({ ...data, color: image(data.color), normal: image(data.normal), rough: image(data.rough) });
     };
     worker.postMessage(job);
   });
 }
 
-/** With a photographed cheese surface to lay over it, the painted cheese leaves out its own browning. */
-const PHOTO_CHEESE = Boolean((photoManifest as { cheeseDetail?: string | null }).cheeseDetail);
-
-/** Paint the base, both surfaces at once, reporting progress so a loader can animate. */
+/** Decode the bake once. Keep the procedural base for browsers without AVIF. */
 async function prepaint(report: ProgressCallback): Promise<PaintedSet> {
   report('Stretching the dough', 0);
-  const crust = paintInWorker({ what: 'crust', seed: SEED });
-  const cheese = paintInWorker({ what: 'cheese', seed: SEED, photographed: PHOTO_CHEESE });
+  let image: ImageData | undefined;
+  const bake = await loadImage('/pizza/margherita.avif').catch(() => null);
+  if (bake) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = bake.width;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(bake, 0, 0);
+    image = ctx.getImageData(0, 0, bake.width, bake.height);
+  }
+  const crust = paintInWorker({ what: 'crust', seed: SEED, image });
+  const cheese = paintInWorker({ what: 'cheese', seed: SEED, image });
   void crust.then(() => report('Spreading sauce and grating cheese', 1 / 4));
   return { cheese: await cheese, crust: await crust };
 }
@@ -605,12 +585,11 @@ function buildPizza(
   config: PizzaConfig,
   gl: GL,
   photos: PhotoSet,
-  basePhotos: BasePhotos,
+  special: (kind: Silly, face?: number) => Part,
   painted: PaintedSet,
   /** The texture of a painted map, uploaded once and kept. */
   cached: (image: ImageData, options: TextureOptions) => WebGLTexture,
 ): BuiltPizza {
-  const crustPhoto = basePhotos.crust;
   const rng = mulberry32(SEED);
   const parts: Part[] = [];
   const tiled: TextureOptions = { wrap: 'repeat', anisotropy: 8 };
@@ -622,11 +601,8 @@ function buildPizza(
   const cheese = painted.cheese;
   const cheeseMaterial: Material = {
     normalMap: cached(cheese.normal, tiled),
-    // The painted bubbles would sit at odds with the photographed ones.
-    normalScale: basePhotos.cheeseDetail ? 0.45 : 1,
     roughMap: cached(cheese.rough, tiled),
-    grain: { repeat: [30, 30], tint: 0.14, bump: 2 },
-    cheese: basePhotos.cheeseDetail,
+    grain: { repeat: [30, 30], tint: 0.09, bump: 1.1 },
     receives: true,
   };
   // Built lying in the xy plane, then laid flat for drawing.
@@ -669,7 +645,7 @@ function buildPizza(
       const d = footprint * (i % 2 ? 0.4 : 0.9);
       peak = Math.max(peak, heightAt(x + Math.cos(a) * d, z + Math.sin(a) * d));
     }
-    return { x, z, h: mean * 0.1 + peak * 0.9, gx: (east - west) / (2 * f), gz: (south - north) / (2 * f) };
+    return { x, z, mean, h: mean * 0.1 + peak * 0.9, gx: (east - west) / (2 * f), gz: (south - north) / (2 * f) };
   };
 
   /*
@@ -696,7 +672,7 @@ function buildPizza(
   };
   const stain = (x: number, z: number, radius: number, grease: number, shadow: number) => {
     halo(x, z, radius * 0.75, radius * 1.9, '216,98,28', grease);
-    halo(x, z, radius * 0.55, radius * 1.3, '64,26,8', shadow);
+    halo(x, z, radius * 0.71, radius * 1.42, '52,16,4', shadow * 1.32);
   };
   // The inner pizza presses a shadow into the cheese around its recess.
   halo(0, 0, holeRadius * 0.9, holeRadius * 1.45, '52,20,6', 0.6);
@@ -711,16 +687,12 @@ function buildPizza(
   const crustMaps = painted.crust;
   parts.push({
     geometry: crustGeometry(SEED, crustMaps).transform(compose(translation(0, -0.012, 0), rotation(0, Math.PI / 2))),
-    // The photographed crust supplies the colour; the painted maps still give it its bumps, toned down.
     material: {
-      map: crustPhoto ?? cached(crustMaps.color, { ...tiled, srgb: true }),
-      // The photo holds half the tube and is mirrored for the underside.
-      mapRepeat: crustPhoto ? [1, 2] : undefined,
-      color: crustPhoto ? srgb('#e8e8e8') : undefined,
+      map: cached(crustMaps.color, { ...tiled, srgb: true }),
       normalMap: cached(crustMaps.normal, tiled),
-      normalScale: crustPhoto ? 0.5 : 1,
+      normalScale: 0.75,
       roughMap: cached(crustMaps.rough, tiled),
-      grain: { repeat: [94, 10], tint: 0.22, bump: 6 },
+      grain: { repeat: [94, 10], tint: 0.14, bump: 2 },
       casts: true,
       receives: true,
     },
@@ -729,7 +701,7 @@ function buildPizza(
   /* Toppings: the cut-out's outline gives the model its shape, the photo its surface. */
   const pick = <T,>(list: T[]) => list[Math.floor(rng() * list.length)];
   const models: Partial<Record<Kind, Part[]>> = {};
-  for (const kind of Object.keys(photos) as Kind[]) {
+  for (const kind of Object.keys(photos) as PhotoKind[]) {
     const sheet = photos[kind]!;
     const look = PHOTO_LOOK[kind];
     const tiles = sheet.cutouts.length;
@@ -756,7 +728,7 @@ function buildPizza(
   function place(radius: number, tries = 40): { x: number; z: number } | null {
     for (let i = 0; i < tries; i++) {
       const a = rng() * Math.PI * 2;
-      const d = Math.sqrt(rng()) * (maxR - minR) + minR;
+      const d = Math.sqrt(mix(minR * minR, maxR * maxR, rng()));
       const x = Math.cos(a) * d;
       const z = Math.sin(a) * d;
       const ok = placed.every((p) => Math.hypot(p.x - x, p.z - z) > (p.r + radius) * 0.85);
@@ -791,7 +763,7 @@ function buildPizza(
     conform: number;
   }
   /** Slices rest just proud of the cheese so the two never fight for the same depth. */
-  const LIFT = 0.0006;
+  const LIFT = 0.0002;
 
   const lay = (model: Part, o: Lay) => {
     const fit = fitAt(o.x, o.z, o.footprint);
@@ -800,8 +772,13 @@ function buildPizza(
     const leanZ = (rng() - 0.5) * o.lean;
     const m = compose(translation(o.x, 0, o.z), rotation(1, turn), rotation(0, leanX), rotation(2, leanZ), scaling(...o.scale), stand);
 
-    const surface = (x: number, z: number) =>
-      mix(fit.h + fit.gx * (x - fit.x) + fit.gz * (z - fit.z), heightAt(x, z), o.conform);
+    // Rigid pieces settle into the cheese. Their plane has a constant slope,
+    // so even detailed models only need one footprint sample per instance.
+    const base = o.conform ? fit.h + LIFT : fit.mean - 0.001;
+    const surface = (x: number, z: number) => {
+      const plane = base + fit.gx * (x - fit.x) + fit.gz * (z - fit.z);
+      return o.conform ? mix(plane, heightAt(x, z) + LIFT, o.conform) : plane;
+    };
     const E = 0.004;
     const g = model.geometry.clone().transform(m);
     const p = g.position;
@@ -810,10 +787,10 @@ function buildPizza(
       const x = p[i];
       const z = p[i + 2];
       const h = surface(x, z);
-      p[i + 1] += h + LIFT;
+      p[i + 1] += h;
       // Adding a height field shears the model, so shear its normals to match.
-      const hx = (surface(x + E, z) - h) / E;
-      const hz = (surface(x, z + E) - h) / E;
+      const hx = o.conform ? (surface(x + E, z) - h) / E : fit.gx;
+      const hz = o.conform ? (surface(x, z + E) - h) / E : fit.gz;
       const ny = n[i + 1];
       const nx = n[i] - hx * ny;
       const nz = n[i + 2] - hz * ny;
@@ -837,22 +814,37 @@ function buildPizza(
     }
   };
 
-  scatter('pepperoni', 0.07, (model, x, z) => {
+  // Give the specials space before filling in the smaller ingredients.
+  for (const kind of specials) {
+    if (!config.toppings[kind]) continue;
+    models[kind] = kind === 'dice' ? Array.from({ length: 6 }, (_, i) => special(kind, i)) : [special(kind)];
+    const radius = kind === 'bolts' || kind === 'bricks' ? 0.068 : 0.052;
+    scatter(kind, radius, (model, x, z) => {
+      const s = 0.86 + rng() * 0.26;
+      lay(model, { x, z, scale: [s, s, s], lean: 0.06, footprint: radius, conform: 0 });
+      const contact = (kind === 'cacti' || kind === 'saturn' ? 0.032 : radius) * s;
+      halo(x, z, contact * 0.4, contact * 1.55, '52,16,4', 0.52);
+      halo(x, z, contact * 0.68, contact * 1.07, '36,10,2', 0.65);
+      if (kind === 'uranium') halo(x, z, 0.012, 0.115, '163,255,30', 0.84);
+    });
+  }
+
+  scatter('pepperoni', 0.078, (model, x, z) => {
     const s = 0.8 + rng() * 0.45;
     lay(model, {
       x,
       z,
       scale: [s, 0.85 + rng() * 0.35, s * (0.92 + rng() * 0.16)],
-      lean: 0.06,
-      footprint: 0.066 * s,
+      lean: 0.04,
+      footprint: 0.075 * s,
       conform: 0.85,
     });
-    stain(x, z, 0.068 * s, 0.5, 0.5);
+    stain(x, z, 0.078 * s, 0.5, 0.5);
   });
   scatter('mushroom', 0.075, (model, x, z) => {
-    const s = 0.66 + rng() * 0.3;
-    lay(model, { x, z, scale: [s, s, s], lean: 0.12, footprint: 0.05 * s, conform: 0.5 });
-    stain(x, z, 0.056 * s, 0.12, 0.45);
+    const s = 0.8 + rng() * 0.28;
+    lay(model, { x, z, scale: [s, s, s], lean: 0.08, footprint: 0.06 * s, conform: 0.7 });
+    stain(x, z, 0.063 * s, 0.12, 0.45);
   });
   scatter('basil', 0.07, (model, x, z) => {
     const s = 0.75 + rng() * 0.35;
@@ -885,7 +877,7 @@ function buildPizza(
   for (const [material, geometries] of baked) parts.push({ geometry: merge(geometries), material });
 
   const samples: BuiltPizza['samples'] = {};
-  for (const kind of Object.keys(models) as Kind[]) {
+  for (const kind of Object.keys(photos) as PhotoKind[]) {
     const model = models[kind]![0];
     samples[kind] = { geometry: model.geometry.clone().transform(stand), material: model.material };
   }
@@ -958,28 +950,59 @@ export async function createPizza(
     return texture;
   };
 
+  // Build a special only when it is ordered or its thumbnail is requested.
+  const toys = new Map<string, Part>();
+  const steel: Material = { color: srgb('#bed0df'), rough: 0.28, metal: true, casts: true, receives: true };
+  let plastic: Material | undefined;
+  function special(kind: Silly, face = 0): Part {
+    const key = face ? kind + face : kind;
+    const existing = toys.get(key);
+    if (existing) return existing;
+    if (kind === 'nuts' || kind === 'bolts') {
+      const { nut, bolt } = hardware();
+      toys.set('nuts', { geometry: nut, material: steel });
+      toys.set('bolts', { geometry: bolt, material: steel });
+    } else if (kind === 'uranium') {
+      toys.set(kind, {
+        geometry: crystals(),
+        material: { color: srgb('#3eff32'), rough: 0.22, glow: 0.95, casts: true },
+      });
+    } else {
+      plastic ??= toyMaterial(gl!);
+      toys.set(key, { geometry: toyGeometry(kind, face), material: plastic });
+    }
+    return toys.get(key)!;
+  }
+
   function rebuild() {
     meshes.forEach((mesh) => mesh.free());
     ownTextures.forEach((texture) => gl!.deleteTexture(texture));
-    const built = buildPizza(config, gl!, photos, base, painted, cached);
+    const built = buildPizza(config, gl!, photos, special, painted, cached);
     meshes = built.parts.map((part) => renderer.upload(part.geometry, part.material));
     ownTextures = built.textures;
     samples = built.samples;
   }
 
   // Start the downloads first, so they arrive while the base is being painted.
-  const loading = Promise.all([loadPhotos(gl), loadBasePhotos(gl), loadImage('/pizza/env.webp')]);
+  const loading = Promise.all([loadPhotos(gl), loadImage('/pizza/env.webp')]);
   const painted = await prepaint(onProgress);
-  const [photos, base, studio] = await loading;
+  const [photos, studio] = await loading;
   renderer.setEnvironment(studio);
   rebuild();
 
   /* Camera framing */
+  let insetRight = 0;
+  let insetBottom = 0;
+  let dirty = true;
   function aim() {
+    dirty = true;
     const aspect = canvas.width / canvas.height;
     // Keep the pizza filling the viewport: back off on portrait screens and narrow lenses.
     const distance = (aspect < 1 ? 2.9 / Math.max(aspect, 0.5) : 2.9) * (42 / config.fov);
     view = cameraAt(config.fov, aspect, Math.min(Math.max(config.elevation, 10), 89.9), distance);
+    // Move the vanishing point into the free space without stretching the pizza.
+    view.projection[8] = insetRight;
+    view.projection[9] = -insetBottom;
   }
   // Sized from the canvas as it is laid out, not from the window: on phones the
   // two disagree while the address bar is showing, which stretched the picture.
@@ -999,6 +1022,7 @@ export async function createPizza(
   new ResizeObserver(resize).observe(canvas);
 
   /* Animation */
+  let paused = false;
   let phase = 0; // 0..1 progress through one zoom cycle
   let spin = 0; // accumulated rotation of the whole stack, radians
   let last = performance.now();
@@ -1032,8 +1056,10 @@ export async function createPizza(
 
   function frame(now: number) {
     requestAnimationFrame(frame);
-    const dt = Math.min((now - last) / 1000, 0.1);
+    const dt = paused ? 0 : Math.min((now - last) / 1000, 0.1);
     last = now;
+    if (paused && !dirty && !transition.running) return;
+    dirty = false;
 
     elapsed += dt;
     const cycle = Math.max(config.cycleSeconds, 0.2);
@@ -1081,9 +1107,10 @@ export async function createPizza(
     return out.toDataURL('image/png');
   }
 
-  async function renderPreviews(size = 96): Promise<Previews> {
-    const looks = {} as Record<EffectName, string>;
-    const toppings = {} as Record<keyof ToppingCounts, string>;
+  async function previews(section: string, show: (key: string, url: string) => void) {
+    const size = 96;
+    if (section === 'silly') return thumbnails(size, specials, show);
+    if (section === 'toppings') return thumbnails(size, Object.keys(samples) as PhotoKind[], show);
 
     // Every look, drawn from the live pizza with a fixed, flattering camera so the tiles match whatever angle the page is at.
     const tile = cameraAt(42, 1, 50, 2.9);
@@ -1097,22 +1124,24 @@ export async function createPizza(
       });
       p.setSize(size, size);
       p.render(picture, 1.3);
-      looks[effect] = targetToDataUrl(picture);
+      show(effect, targetToDataUrl(picture));
       p.dispose();
       await breathe();
     }
     deleteTarget(picture);
+  }
 
-    // Each topping on its own against a clear background.
+  async function thumbnails(size: number, kinds: Kind[], show: (key: Kind, url: string) => void) {
     const stage = createTarget(gl!, 'scene', size, size);
     const from = normalize([0.35, 1, 0.55]);
-    for (const kind of Object.keys(samples) as Kind[]) {
-      const { geometry, material } = samples[kind]!;
-      const mesh = renderer.upload(geometry, material);
+    for (const kind of kinds) {
+      const { geometry, material } = samples[kind] ?? special(kind as Silly);
+      const preview = samples[kind] ? geometry : geometry.clone().transform(rotation(0, -Math.PI / 2));
+      const mesh = renderer.upload(preview, material);
       // Frame the ball that encloses the topping's bounding box.
       const low: Vec3 = [Infinity, Infinity, Infinity];
       const high: Vec3 = [-Infinity, -Infinity, -Infinity];
-      geometry.position.forEach((v, i) => {
+      preview.position.forEach((v, i) => {
         low[i % 3] = Math.min(low[i % 3], v);
         high[i % 3] = Math.max(high[i % 3], v);
       });
@@ -1121,19 +1150,26 @@ export async function createPizza(
       const distance = (radius * 1.15) / Math.sin(radians(14));
       const eye = centre.map((v, i) => v + from[i] * distance) as Vec3;
       renderer.render([{ mesh, matrix: identity() }], { projection: perspective(28, 1, 0.01, 10), view: lookAt(eye, centre), eye }, stage, true);
-      toppings[kind] = targetToDataUrl(stage);
+      show(kind, targetToDataUrl(stage));
       mesh.free();
       await breathe();
     }
     deleteTarget(stage);
-
-    return { looks, toppings };
   }
 
   return {
     config,
-    renderPreviews,
+    pause(value) {
+      paused = value;
+    },
+    frameEditor(right, bottom) {
+      insetRight = right;
+      insetBottom = bottom;
+      aim();
+    },
+    previews,
     update(patch) {
+      dirty = true;
       const lookChanged = patch.effect !== undefined && patch.effect !== config.effect;
       Object.assign(config, patch, patch.toppings ? { toppings: { ...config.toppings, ...patch.toppings } } : {});
       const apply = () => {

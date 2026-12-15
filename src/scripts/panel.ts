@@ -1,3 +1,4 @@
+import silly from './silly.json';
 import { defaultConfig, type PizzaConfig, type PizzaController } from './pizza';
 
 /** Cycle length that the speed slider shows as 1×. */
@@ -81,16 +82,23 @@ function urlFor(config: PizzaConfig): string {
 
 /* Safari rate-limits history updates, so coalesce slider drags. */
 let urlTimer = 0;
-function writeUrl(config: PizzaConfig) {
+function writeUrl(config: PizzaConfig, immediate: boolean) {
   clearTimeout(urlTimer);
-  urlTimer = window.setTimeout(() => history.replaceState(null, '', urlFor(config)), 200);
+  const write = () => history.replaceState(null, '', urlFor(config));
+  if (immediate) write();
+  else urlTimer = window.setTimeout(write, 200);
 }
 
-/** Wire up the controls. Resolves once the look and topping pictures are drawn. */
-export async function initPanel(pizza: PizzaController) {
+/** Wire up the controls as soon as the pizza is ready. */
+export function initPanel(pizza: PizzaController) {
   const panel = document.getElementById('options');
-  const toggle = document.getElementById('toggle-options');
-  if (!panel || !toggle) return;
+  if (!panel) return;
+  const hud = document.querySelector<HTMLElement>('.hud')!;
+  const buttons = Array.from(hud.querySelectorAll<HTMLButtonElement>('[data-tab]'));
+  const panes = Array.from(panel.querySelectorAll<HTMLElement>('[data-pane]'));
+  const play = document.getElementById('playback')!;
+  const notice = document.getElementById('notice')!;
+  const badge = document.getElementById('silly-count')!;
 
   const inputs = controls();
   const outputs = Array.from(panel.querySelectorAll<HTMLOutputElement>('[data-output]'));
@@ -108,8 +116,7 @@ export async function initPanel(pizza: PizzaController) {
   const showValue = (out: HTMLOutputElement, value: Primitive) => {
     const key = out.dataset.output!;
     out.value = formatters[key] ? formatters[key](value) : String(value);
-    // A topping at zero is off the pizza: its tile fades back.
-    out.closest('.topping')?.classList.toggle('is-off', Number(value) === 0);
+    out.closest('.topping')?.querySelector('.add')?.setAttribute('aria-pressed', String(Number(value) > 0));
   };
 
   /** Push the controller's config into the form. */
@@ -121,13 +128,17 @@ export async function initPanel(pizza: PizzaController) {
       if (el.type === 'range') paintTrack(el);
     }
     for (const out of outputs) showValue(out, readKey(out.dataset.output!));
+    const n = (Object.keys(silly) as (keyof typeof silly)[]).filter(key => pizza.config.toppings[key] > 0).length;
+    badge.hidden = !n;
+    badge.textContent = String(n);
   }
 
-  function apply(patch: Partial<PizzaConfig>) {
+  function apply(patch: Partial<PizzaConfig>, immediate = false) {
     clearTimeout(bakeTimer);
+    if (!patch.toppings && Object.keys(baking).length) patch.toppings = { ...pizza.config.toppings, ...baking };
     baking = {};
     pizza.update(patch);
-    writeUrl(pizza.config);
+    writeUrl(pizza.config, immediate);
     sync();
   }
 
@@ -158,157 +169,185 @@ export async function initPanel(pizza: PizzaController) {
         const out = outputs.find((o) => o.dataset.output === key);
         if (out) showValue(out, value);
         bake(param(key) as keyof PizzaConfig['toppings'], Number(value));
-      } else apply(patchFor(key, value));
+      } else apply(patchFor(key, value), el.type === 'radio');
     };
     el.addEventListener('input', onChange);
     el.addEventListener('change', onChange);
   }
 
-  /* Actions */
-  /* Little confirmation bubbles that hang off the button that was pressed. */
-  const toastTimers = new Map<string, number>();
-  const notify = (which: 'share' | 'reset', message?: string) => {
-    const toast = document.querySelector<HTMLElement>(`[data-toast="${which}"]`);
-    if (!toast) return;
-    const text = toast.querySelector('[data-toast-text]');
-    if (text && message) text.textContent = message;
-    toast.classList.add('show');
-    clearTimeout(toastTimers.get(which));
-    toastTimers.set(which, window.setTimeout(() => toast.classList.remove('show'), 1800));
-  };
+  let messageTimer = 0;
+  function notify(message: string) {
+    clearTimeout(messageTimer);
+    notice.textContent = message;
+    notice.classList.add('show');
+    messageTimer = window.setTimeout(() => notice.classList.remove('show'), 1800);
+  }
 
-  const share = async () => {
-    const url = location.origin + urlFor(pizza.config);
+  type Kind = keyof PizzaConfig['toppings'];
+  const current = () => ({ ...pizza.config.toppings, ...baking });
+  // The thumbnail toggles the last quantity. A slider still allows precise edits.
+  for (const row of panel.querySelectorAll<HTMLElement>('.topping')) {
+    const key = param(row.querySelector('input')!.dataset.key!) as Kind;
+    let previous = defaultConfig.toppings[key] || 6;
+    row.querySelector('.add')!.addEventListener('click', () => {
+      const toppings = current();
+      if (toppings[key]) previous = toppings[key];
+      toppings[key] = toppings[key] ? 0 : previous;
+      apply({ toppings });
+    });
+  }
+
+  const action = (name: string) => hud.querySelector<HTMLButtonElement>(`[data-action="${name}"]`)!;
+  action('share').addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(url);
-      notify('share', 'Link copied');
+      await navigator.clipboard.writeText(location.origin + urlFor({ ...pizza.config, toppings: current() }));
+      notify('Pizza link copied');
     } catch {
-      notify('share', 'Copy failed');
+      notify('Copy the link from your address bar');
     }
-  };
-
-  document.querySelectorAll('[data-action="share"]').forEach((el) => el.addEventListener('click', share));
-  panel.querySelector('[data-action="reset"]')?.addEventListener('click', () => {
-    apply({ ...defaultConfig, toppings: { ...defaultConfig.toppings } });
-    notify('reset', 'Back to default');
+  });
+  action('reset').addEventListener('click', () => {
+    apply({ ...defaultConfig, toppings: { ...defaultConfig.toppings } }, true);
+    notify('Pizza reset');
   });
 
-  /* Tabs: all focusable, arrows move between them, the dock animates to the new height. */
-  const tabButtons = Array.from(panel.querySelectorAll<HTMLButtonElement>('[role="tab"][data-tab]'));
-  const panes = Array.from(panel.querySelectorAll<HTMLElement>('[data-pane]'));
-  const paneHost = panel.querySelector<HTMLElement>('form');
-  let heightTimer = 0;
-  const selectTab = (id: string, focus = false) => {
-    const before = paneHost?.offsetHeight ?? 0;
-    for (const b of tabButtons) {
-      const on = b.dataset.tab === id;
-      b.setAttribute('aria-selected', String(on));
-      if (on && focus) b.focus();
+  function mixToppings(group: string, mode: 'clear' | 'shuffle' | 'restore') {
+    const toppings = current();
+    const keys = (Object.keys(toppings) as Kind[]).filter(key => (key in silly) === (group === 'silly'));
+    for (const key of keys) toppings[key] = mode === 'restore' ? defaultConfig.toppings[key] : 0;
+    if (mode === 'shuffle') {
+      for (let i = 0; i < 4; i++) {
+        const [key] = keys.splice(Math.floor(Math.random() * keys.length), 1);
+        toppings[key] = 4 + Math.floor(Math.random() * 6);
+      }
     }
-    for (const pane of panes) pane.hidden = pane.dataset.pane !== id;
-    if (!paneHost || !panel.classList.contains('open')) return;
-    // Animate from the old height to the new one, then let it size itself again.
-    paneHost.style.height = 'auto';
-    const after = paneHost.offsetHeight;
-    if (after === before) return;
-    paneHost.style.height = `${before}px`;
-    void paneHost.offsetHeight;
-    paneHost.style.height = `${after}px`;
-    clearTimeout(heightTimer);
-    heightTimer = window.setTimeout(() => (paneHost.style.height = ''), 300);
-  };
-  for (const b of tabButtons) {
-    b.addEventListener('click', () => selectTab(b.dataset.tab!));
-    b.addEventListener('keydown', (event) => {
-      const i = tabButtons.indexOf(b);
-      const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-      if (!step) return;
-      event.preventDefault();
-      selectTab(tabButtons[(i + step + tabButtons.length) % tabButtons.length].dataset.tab!, true);
-    });
+    apply({ toppings }, true);
   }
+  action('shuffle').addEventListener('click', () => mixToppings('silly', 'shuffle'));
+  action('restore').addEventListener('click', () => mixToppings('toppings', 'restore'));
+  panel.querySelectorAll('[data-clear]').forEach(el =>
+    el.addEventListener('click', () => mixToppings(el.getAttribute('data-clear')!, 'clear')));
 
-  /* Open / close */
-  const isOpen = () => panel.classList.contains('open');
-  const setOpen = (open: boolean) => {
-    panel.classList.toggle('open', open);
-    toggle.setAttribute('aria-expanded', String(open));
-    document.body.classList.toggle('options-open', open);
+  let paused = false;
+  function togglePlayback() {
+    paused = !paused;
+    pizza.pause(paused);
+    play.classList.toggle('open', paused);
+    play.title = paused ? 'Play (Space)' : 'Pause (Space)';
+    play.setAttribute('aria-label', paused ? 'Play animation' : 'Pause animation');
     wake();
-  };
-  toggle.addEventListener('click', () => setOpen(!isOpen()));
-  panel.querySelector('[data-action="close"]')?.addEventListener('click', () => setOpen(false));
-  // Clicking anywhere on the page outside the panel and toolbar closes it.
-  document.addEventListener('pointerdown', (event) => {
-    if (!isOpen()) return;
-    const t = event.target as Element | null;
-    if (t && (panel.contains(t) || t.closest('.toolbar'))) return;
-    setOpen(false);
-  });
-  document.addEventListener('keydown', (event) => {
-    const t = event.target as HTMLElement | null;
-    if (t && ['INPUT', 'SELECT', 'TEXTAREA'].includes(t.tagName)) return;
-    if (event.key === 'o') setOpen(!isOpen());
-    if (event.key === 'Escape') setOpen(false);
-  });
+  }
+  play.addEventListener('click', togglePlayback);
 
-  /* Swipe the sheet down to dismiss it on phones. */
-  const phone = window.matchMedia('(max-width: 640px)');
-  const grip = Array.from(panel.querySelectorAll<HTMLElement>('header'));
-  let dragStart: number | null = null;
-  let dragY = 0;
-  let dragT = 0;
-  const onDragMove = (event: PointerEvent) => {
-    if (dragStart === null) return;
-    dragY = Math.max(0, event.clientY - dragStart);
-    panel.style.transform = `translateY(${dragY}px)`;
-  };
-  const onDragEnd = () => {
-    if (dragStart === null) return;
-    const fast = dragY / Math.max(performance.now() - dragT, 1) > 0.5;
-    dragStart = null;
-    panel.classList.remove('dragging');
-    panel.style.transform = '';
-    if (dragY > 90 || (fast && dragY > 24)) setOpen(false);
-    dragY = 0;
-    document.removeEventListener('pointermove', onDragMove);
-    document.removeEventListener('pointerup', onDragEnd);
-    document.removeEventListener('pointercancel', onDragEnd);
-  };
-  for (const el of grip) {
-    el.addEventListener('pointerdown', (event) => {
-      if (!phone.matches || !isOpen() || event.pointerType === 'mouse') return;
-      dragStart = event.clientY;
-      dragT = performance.now();
-      dragY = 0;
-      panel.classList.add('dragging');
-      document.addEventListener('pointermove', onDragMove);
-      document.addEventListener('pointerup', onDragEnd);
-      document.addEventListener('pointercancel', onDragEnd);
+  // Use the actual panel dimensions, including the browser's safe-area insets.
+  const phone = matchMedia('(max-width: 760px) and (orientation: portrait)');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let right = 0, bottom = 0, moving = 0;
+  function reframe() {
+    const bounds = panel!.getBoundingClientRect();
+    const visible = bounds.width > 0;
+    const x = visible && !phone.matches ? 1 - bounds.left / innerWidth : 0;
+    const y = visible && phone.matches ? (innerHeight - bounds.top - 65) / innerHeight : 0;
+    const fromX = right, fromY = bottom;
+    const start = performance.now();
+    cancelAnimationFrame(moving);
+    function step(now: number) {
+      const t = reduced.matches ? 1 : Math.min(1, Math.max(0, (now - start) / 260));
+      const ease = 1 - (1 - t) ** 3;
+      right = fromX + (x - fromX) * ease;
+      bottom = fromY + (y - fromY) * ease;
+      pizza.frameEditor(right, bottom);
+      if (t < 1) moving = requestAnimationFrame(step);
+    }
+    moving = requestAnimationFrame(step);
+  }
+  new ResizeObserver(reframe).observe(panel);
+  window.addEventListener('resize', reframe);
+  document.addEventListener('fullscreenchange', reframe);
+
+  const previews = new Set<string>();
+  function loadPreviews(id: string) {
+    if (!id || id === 'motion' || previews.has(id)) return;
+    previews.add(id);
+    const attr = id === 'looks' ? 'data-look-preview' : 'data-topping-preview';
+    void pizza.previews(id, (key, url) => {
+      hud.querySelector<HTMLElement>(`[${attr}="${key}"]`)?.style.setProperty('--preview', `url(${url})`);
+    }).catch(() => previews.delete(id));
+  }
+  let active = '';
+  let last = 'toppings';
+  const title = document.getElementById('options-title')!;
+  const titles: Record<string, string> = { toppings: 'Toppings', silly: 'Silly toppings', motion: 'Motion & camera', looks: 'Looks' };
+  function select(id: string) {
+    loadPreviews(id);
+    if (id) last = id;
+    active = id;
+    panel!.hidden = !id;
+    title.textContent = titles[id] ?? '';
+    for (const b of buttons) b.setAttribute('aria-expanded', String(b.dataset.tab === id));
+    for (const pane of panes) pane.hidden = pane.dataset.pane !== id;
+    panel!.querySelector('form')!.scrollTop = 0;
+    if (id && !reduced.matches) {
+      panel!.animate([{ opacity: 0, transform: phone.matches ? 'translateY(12px)' : 'translateX(12px)' }, {}], { duration: 170 });
+    }
+    wake();
+  }
+  for (const b of buttons) {
+    b.addEventListener('click', () => {
+      select(b.dataset.tab === active ? '' : b.dataset.tab!);
+      if (active && b.matches(':focus-visible')) action('close').focus({ preventScroll: true });
     });
   }
+  function closeEditor() {
+    select('');
+    buttons.find(b => b.dataset.tab === last)?.focus({ preventScroll: true });
+  }
+  action('done').addEventListener('click', closeEditor);
+  action('close').addEventListener('click', closeEditor);
+  // A downward swipe on the header dismisses the phone sheet.
+  const header = panel.querySelector('header')!;
+  let startY: number | undefined;
+  header.addEventListener('pointerdown', e => {
+    if (!phone.matches || e.pointerType === 'mouse' || (e.target as Element).closest('button')) return;
+    header.setPointerCapture(e.pointerId);
+    startY = e.clientY;
+  });
+  header.addEventListener('pointermove', e => {
+    if (startY !== undefined) panel.style.transform = `translateY(${Math.max(0, e.clientY - startY)}px)`;
+  });
+  header.addEventListener('lostpointercapture', () => {
+    if (startY === undefined) return;
+    const moved = panel.getBoundingClientRect().top - panel.offsetTop;
+    panel.style.transform = '';
+    startY = undefined;
+    if (moved > 65) select('');
+  });
+  document.addEventListener('pointerdown', e => {
+    if (active && !hud.contains(e.target as Node)) select('');
+  });
+  document.addEventListener('keydown', e => {
+    if (e.altKey || e.metaKey || e.ctrlKey || e.repeat) return;
+    if (e.key === 'Escape' && active) closeEditor();
+    if ((e.target as HTMLElement)?.closest('input, textarea, select, button, a')) return;
+    if (e.key === 'o') select(active ? '' : last);
+    if (e.code === 'Space') {
+      e.preventDefault();
+      togglePlayback();
+    }
+  });
 
-  /* Fade the chrome out when the viewer just wants to watch. */
   let idleTimer = 0;
   function wake() {
     document.body.classList.remove('is-idle');
     clearTimeout(idleTimer);
-    if (!isOpen()) idleTimer = window.setTimeout(() => document.body.classList.add('is-idle'), IDLE_MS);
+    if (!active && !paused && !hud.querySelector(':focus-visible')) {
+      idleTimer = window.setTimeout(() => document.body.classList.add('is-idle'), IDLE_MS);
+    }
   }
-  ['pointermove', 'pointerdown', 'mousemove', 'mousedown', 'click', 'keydown', 'touchstart'].forEach((e) =>
-    document.addEventListener(e, wake, { passive: true }),
-  );
-  wake();
-
+  for (const event of ['focusin', 'focusout', 'pointermove', 'pointerdown', 'click', 'keydown', 'touchstart']) {
+    document.addEventListener(event, wake, { passive: true });
+  }
   sync();
   history.replaceState(null, '', urlFor(pizza.config));
-
-  /* Pictures for the looks and the toppings, drawn from the real pizza. */
-  const previews = await pizza.renderPreviews(96);
-  for (const [effect, url] of Object.entries(previews.looks)) {
-    document.querySelector<HTMLElement>(`[data-look-preview="${effect}"]`)?.style.setProperty('--preview', `url(${url})`);
-  }
-  for (const [kind, url] of Object.entries(previews.toppings)) {
-    panel.querySelector<HTMLElement>(`[data-topping-preview="${kind}"]`)?.style.setProperty('--preview', `url(${url})`);
-  }
+  wake();
 }

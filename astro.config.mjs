@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
 import shaders, { shippedUniformNames } from './tools/glsl.mjs';
 import glConstants from './tools/gl-constants.mjs';
@@ -13,12 +14,13 @@ const KEPT_NAMES = [
   // Shader uniforms, set from the script by name.
   ...shippedUniformNames(),
   // Messages between the page and the painting worker, which are minified apart.
-  ...['what', 'seed', 'photographed', 'color', 'normal', 'rough', 'heightData'],
+  ...['what', 'seed', 'image', 'color', 'normal', 'rough', 'heightData'],
   // Settings named in the page's markup (data-key) and in the URL, and the looks and toppings they choose between.
   ...['speed', 'spinTurns', 'direction', 'elevation', 'fov', 'effect', 'toppings'],
   ...['pepperoni', 'mushroom', 'basil', 'olive', 'jalapeno', 'ham', 'film', 'vhs', 'crt'],
+  ...Object.keys(JSON.parse(readFileSync(new URL('./src/scripts/silly.json', import.meta.url), 'utf8'))),
   // data- attributes read through dataset.
-  ...['key', 'output', 'tab', 'pane'],
+  ...['key', 'output', 'tab', 'pane', 'silly', 'motion', 'looks'],
   // Fields of the topping photo manifest.
   ...['crust', 'cheeseDetail', 'file', 'cutouts', 'outer', 'inner'],
   // Options handed to the browser, and members of things the minifier's own list of browser names may not cover.
