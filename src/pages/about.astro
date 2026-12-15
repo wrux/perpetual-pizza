@@ -1,817 +1,211 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import Logo from '../components/Logo.astro';
-import { EFFECTS, effectLabels } from '../scripts/effects';
+import Wordmark from '../components/Wordmark.astro';
+import ZoomDemo from '../components/ZoomDemo.astro';
 
-const title = 'About Perpetual Pizza | The never ending digital pizza';
-const description =
-  'What Perpetual Pizza is, how the endless zoom works, the story from a looping GIF to a live 3D pizza, and who made it: Callum Bonnyman (wrux).';
-
-// The six pizzas of Perpetual Pizza 2.0, each once its own looping video.
-const pizzas2021 = [
-  'Pepperoni and mushroom',
-  'Jalapeño and crumbled meat',
-  'Crumbled white cheese',
-  'Tomato and basil',
-  'Ham and pineapple',
-  'Black olives and ham',
+const archive = [
+  'Pepperoni and mushroom', 'Jalapeño and crumbled meat', 'Crumbled white cheese',
+  'Tomato and basil', 'Ham and pineapple', 'Black olives and ham',
 ];
-
-const looks = EFFECTS.map((e) => effectLabels[e]);
-
-// The live pizza, captured from the site.
-const heroAlt =
-  'A pizza with pepperoni, ham, mushrooms, black olives, jalapeños and basil, drawn in 3D, with a smaller copy of itself at its centre';
-
+const sizes = '(max-width: 760px) min(88vw, 420px), (max-width: 1200px) 46vw, 570px';
+const title = 'About Perpetual Pizza | The never ending digital pizza';
+const description = 'How a looping pizza GIF became a 3D pizza you can spin, season and share. A web toy by Callum Bonnyman.';
 ---
 
-<Layout title={title} description={description} path="/about" pageType="AboutPage" cover="/about/pizza.jpg" coverSize={800} coverAlt={heroAlt}>
-  <div class="glow" aria-hidden="true"></div>
-
-  <header class="top">
-    <a class="home" href="/">
-      <Logo />
-    </a>
-    <a class="button small" href="/">Watch the pizza</a>
+<Layout title={title} description={description} path="/about" pageType="AboutPage" paper>
+  <header class="wrap">
+    <a class="logo" href="/" aria-label="Perpetual Pizza home"><Wordmark /></a>
+    <nav aria-label="About this project">
+      <a href="#how">How it works</a>
+      <a href="#story">The story</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="source" href="https://github.com/wrux/perpetual-pizza">Source code <span aria-hidden="true">↗</span></a>
   </header>
 
-  <main class="about-page">
-    <section class="hero">
-      <div class="hero-text">
-        <h1>The pizza that never ends</h1>
-        <p class="lead">
-          Perpetual Pizza is a never ending digital pizza. The centre of every pizza is a smaller pizza, whose centre is
-          a smaller pizza again, and the camera zooms in forever. It's a free web toy at
-          <a href="/">perpetual.pizza</a>, made by Callum Bonnyman (wrux).
-        </p>
-        <p class="actions">
-          <a class="button" href="/">Watch the pizza</a>
-          <a class="button ghost" href="#how">How it works</a>
-        </p>
-      </div>
-
-      <img
-        class="hero-pizza"
-        src="/about/pizza.jpg"
-        width="800"
-        height="800"
-        fetchpriority="high"
-        alt={heroAlt}
-      />
-    </section>
-
-    <dl class="facts">
-      <div><dt>What it is</dt><dd>An endless, zooming 3D pizza you can customise</dd></div>
-      <div><dt>Made by</dt><dd><a href="https://wrux.com" rel="author">Callum Bonnyman (wrux)</a></dd></div>
+  <main>
+    <section class="hero wrap">
       <div>
-        <dt>Inspired by</dt><dd>A looping pizza animation by <a href="https://www.sheepfilms.co.uk/">Sheep Films</a></dd>
+        <h1>Pizza all <br/>the way<br/><em>down.</em></h1>
+        <p>There’s a pizza in the middle of this pizza. Zoom in and you’ll find another. And another.</p>
+        <a class="play" href="/">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 2Q3 0 5 1L15 7Q16.5 8 15 9L5 15Q3 16 3 14Z" fill="currentColor"/></svg>
+          Play with the pizza
+        </a>
       </div>
-      <div><dt>Built with</dt><dd>WebGL2, drawn live in your browser</dd></div>
-      <div><dt>Works on</dt><dd>Phones, tablets and computers, in any modern browser</dd></div>
-      <div><dt>Source code</dt><dd><a href="https://github.com/wrux/perpetual-pizza">wrux/perpetual-pizza</a></dd></div>
-    </dl>
+      <a class="box" href="/" aria-label="Open the box and play with Perpetual Pizza">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" type="image/avif" srcset="/about/box-dark-480.avif 480w, /about/box-dark-960.avif 960w" sizes={sizes} />
+          <source type="image/avif" srcset="/about/box-light-480.avif 480w, /about/box-light-960.avif 960w" sizes={sizes} />
+          <img src="/about/pizza.jpg" alt="Perpetual Pizza" width="1200" height="941" fetchpriority="high"/>
+        </picture>
+      </a>
+    </section>
 
-    <section class="block" id="how">
-      <div class="side">
-        <h2>How the endless zoom works</h2>
-      </div>
-      <div class="body">
-        <p>
-          The trick is an old one, sometimes called the Droste effect: a picture that contains a smaller copy of itself.
-        </p>
-        <ol class="steps">
-          <li>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="1" /></svg>
-            <b>A pizza inside a pizza</b>
-            <span>Each pizza has another, identical pizza sitting at its centre.</span>
-          </li>
-          <li>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21M10.5 8v5M8 10.5h5" /></svg>
-            <b>The camera moves in</b>
-            <span>The small pizza grows until it's exactly the size the big one was when the zoom began.</span>
-          </li>
-          <li>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v5h-5" /></svg>
-            <b>An invisible reset</b>
-            <span>The scene quietly jumps back to the start. Every level is the same, so nobody can tell.</span>
-          </li>
-        </ol>
-        <p>
-          Nothing is a video. The crust, cheese and toppings are built in 3D and painted from photographs, then drawn
-          frame by frame in your browser with WebGL2.
-        </p>
+    <section id="how" class="blue">
+      <div class="wrap split">
+        <ZoomDemo />
+        <div>
+          <h2>Where’s the loop?</h2>
+          <p>Follow the smallest crust you can see. By the time it fills the screen, the next pizza has taken its place.</p>
+          <p>Each pizza is a fifth the size of the one around it. Once the camera has zoomed in five times, the stack resets. The pizzas line up, so the jump disappears. This picture inside a picture is called the <strong>Droste effect</strong>.</p>
+          <p>On the <a href="/">live pizza</a>, your browser draws every frame in 3D with WebGL2. You can change the speed, reverse the zoom or add a few rubber ducks mid-spin.</p>
+        </div>
       </div>
     </section>
 
-    <section class="block">
-      <div class="side">
-        <h2>Make your own pizza</h2>
+    <section class="wrap story" id="story">
+      <div class="split">
+        <h2>From a GIF<br/>to a whole<br/>pizza engine.</h2>
+        <div>
+          <p>When the .pizza domain launched, <a href="https://wrux.com" rel="author">Callum Bonnyman</a> (wrux) gave a looping pizza GIF by <a href="https://www.sheepfilms.co.uk/">Sheep Films</a> a home of its own at perpetual.pizza.</p>
+          <p>In 2021, Perpetual Pizza 2.0 served six different pizzas. Each had its own page and a video edited to loop forever. The site moved to Astro in 2023.</p>
+          <p>In 2026, Callum replaced the videos with a small 3D renderer. Now you choose what goes on the pizza, right down to the last olive.</p>
+        </div>
       </div>
-      <div class="body">
-        <p>Use the controls at the bottom of the <a href="/">pizza page</a> to customise your pizza.</p>
-        <ul class="tiles">
-          <li><b>Toppings</b><span>Pepperoni, mushroom, basil, olives, jalapeño and ham, as many or as few as you like.</span></li>
-          <li><b>Motion</b><span>Set the speed, spin, zoom direction, camera angle and field of view.</span></li>
-          <li><b>Silly</b><span>Try rubber ducks, traffic cones and 19 more unexpected toppings.</span></li>
+      <h3>The 2021 menu</h3>
+      <ol class="archive">
+        {archive.map((name, i) => (
           <li>
-            <b>Looks</b>
-            <span class="chips">{looks.map((l) => <span>{l}</span>)}</span>
+            <a href={`/about/2021-0${i + 1}.webp`} aria-label={`View the original ${name} pizza`}>
+              <picture>
+                <source type="image/avif" srcset={`/about/2021-0${i + 1}.avif`}/>
+                <img loading="lazy" decoding="async" src={`/about/2021-0${i + 1}.webp`} alt="" width="292" height="292" />
+              </picture>
+              {name}
+            </a>
           </li>
-        </ul>
-        <p>
-          Use <b>Copy link</b> to share your pizza. Press <kbd>Space</kbd> to pause or resume the animation and <kbd>F</kbd> for fullscreen.
-        </p>
-      </div>
+        ))}
+      </ol>
     </section>
 
-    <section class="block">
-      <div class="side">
-        <h2>The story</h2>
-      </div>
-      <div class="body">
-        <ol class="timeline">
-          <li>
-            <span class="when">The beginning</span>
-            <p>
-              The idea came from a looping pizza animation by <a href="https://www.sheepfilms.co.uk/">Sheep Films</a>.
-              When the .pizza web domain launched, Callum made perpetual.pizza: a page that played the loop endlessly,
-              with credit to Sheep Films.
-            </p>
-          </li>
-          <li>
-            <span class="when">2021</span>
-            <p><b>Perpetual Pizza 2.0</b>: six new pizzas, each a seamless looping video with its own page.</p>
-          </li>
-          <li>
-            <span class="when">2023</span>
-            <p>The site was rebuilt with Astro.</p>
-          </li>
-          <li>
-            <span class="when">2026</span>
-            <p>
-              The videos were replaced by a super-lightweight pizza engine that Callum wrote in WebGL2. The pizza is
-              drawn live in the browser, so everything about it can change: the toppings, speed, spin, camera and look.
-            </p>
-          </li>
-        </ol>
-      </div>
-    </section>
-
-    <figure class="gallery">
-      <ul aria-label="The six pizzas of Perpetual Pizza 2.0">
-        {
-          pizzas2021.map((name, i) => (
-            <li>
-              <img
-                src={`/about/2021-0${i + 1}.webp`}
-                width="480"
-                height="480"
-                loading="lazy"
-                decoding="async"
-                alt={`${name} pizza from 2021, sitting on a bigger pizza with a smaller pizza at its centre`}
-              />
-              <span>{name}</span>
-            </li>
-          ))
-        }
-      </ul>
-      <figcaption>The six pizzas of Perpetual Pizza 2.0, from 2021</figcaption>
-    </figure>
-
-    <section class="block">
-      <div class="side">
-        <h2>Questions</h2>
-      </div>
-      <div class="body faq">
-        <details open>
-          <summary>Does it really never end?</summary>
-          <p>Yes. The zoom loops seamlessly, so you can leave it running for as long as you like.</p>
+    <section class="wrap split questions" id="faq">
+      <h2>Before you<br/>dig in.</h2>
+      <div>
+        <details>
+          <summary>Can I order one?</summary>
+          <p>It’s a free digital pizza. You can have as many slices as you like, but none will arrive at your door.</p>
         </details>
         <details>
-          <summary>Can I order this pizza?</summary>
-          <p>No, it's a digital pizza only. It may still make you want to order a real one.</p>
+          <summary>What can I put on it?</summary>
+          <p>Start with pepperoni, mushrooms, basil, olives, jalapeños and ham. Open <b>Silly</b> for 21 extras, from googly eyes to tiny pizzas. Try <a href="/?ufos=6&amp;saturn=8&amp;aliens=6">a pizza from outer space</a>.</p>
         </details>
         <details>
-          <summary>Why doesn't the pizza show up?</summary>
-          <p>
-            Your browser needs JavaScript and WebGL2, which every current version of Chrome, Edge, Firefox and Safari
-            has. Turning on hardware acceleration in your browser's settings usually helps.
-          </p>
+          <summary>How do I change the animation?</summary>
+          <p>Use <b>Motion</b> for speed, spin, direction and camera settings. <b>Looks</b> adds effects like <a href="/?effect=pixelate">Pixel</a> and <a href="/?effect=vhs">VHS</a>. Press <kbd>Space</kbd> to pause or resume and <kbd>F</kbd> for fullscreen.</p>
+        </details>
+        <details>
+          <summary>Can I share my pizza?</summary>
+          <p>Yes. The link icon in the top right copies the address with your toppings, motion and look settings included.</p>
+        </details>
+        <details>
+          <summary>Why can’t I see the pizza?</summary>
+          <p>The animation needs JavaScript and WebGL2. Try enabling hardware acceleration in your browser and reloading the page.</p>
         </details>
         <details>
           <summary>Can I use the code?</summary>
-          <p>
-            The <a href="https://github.com/wrux/perpetual-pizza">source code is on GitHub</a>, and you're welcome to
-            fork it or borrow from it.
-          </p>
+          <p>Yes. You can explore the <a href="https://github.com/wrux/perpetual-pizza">source on GitHub</a>, fork it or borrow parts for your own project.</p>
         </details>
       </div>
     </section>
-
-    <section class="block">
-      <div class="side">
-        <h2>Who made it</h2>
-      </div>
-      <div class="body">
-        <p>
-          Perpetual Pizza is made by Callum Bonnyman, also known as <b>wrux</b>. There's more of Callum's work at
-          wrux.com and on GitHub.
-        </p>
-        <p class="actions">
-          <a class="button ghost" href="https://wrux.com" rel="author">wrux.com</a>
-          <a class="button ghost" href="https://github.com/wrux">GitHub</a>
-        </p>
-      </div>
-    </section>
-
-    <section class="finale">
-      <Logo />
-      <h2>Ready for a slice that never ends?</h2>
-      <a class="button" href="/">Watch the pizza</a>
-    </section>
   </main>
 
-  <footer class="foot">
-    <span>Perpetual Pizza by <a href="https://wrux.com" rel="author">wrux</a></span>
-    <a href="https://github.com/wrux/perpetual-pizza">Source on GitHub</a>
+  <footer class="blue">
+    <div class="wrap">
+      <a class="logo" href="/" aria-label="Back to Perpetual Pizza"><Wordmark /></a>
+      <span>Made by <a href="https://wrux.com" rel="author">Callum Bonnyman</a></span>
+      <a href="/">Back to the pizza <span aria-hidden="true">↗</span></a>
+    </div>
   </footer>
 </Layout>
 
 <style>
-  .about-page,
-  .top,
-  .foot {
-    --crust: #f3bf74;
-    --text: #fffd;
-    --muted: #fff9;
-    --line: #ffffff1a;
-    --round: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
-  }
-
-  /* A warm light over the top of the page, as if from the oven. */
-  .glow {
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: -1;
-    height: 52rem;
-    background:
-      radial-gradient(60% 50% at 75% 18%, #d0000038, transparent 70%),
-      radial-gradient(50% 45% at 15% 0%, #e7a54f1f, transparent 70%);
-    pointer-events: none;
-  }
-
-  /* ---- Header ---------------------------------------------------------- */
-  .top {
-    position: sticky;
-    top: 0;
-    z-index: 5;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.85rem max(1rem, (100vw - 68rem) / 2);
-    background: #140802b3;
-    -webkit-backdrop-filter: blur(16px) saturate(1.4);
-    backdrop-filter: blur(16px) saturate(1.4);
-    border-bottom: 1px solid #ffffff0d;
-  }
-
-  .home {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    color: #fff;
-    font-family: var(--round);
-    font-weight: 800;
-    white-space: nowrap;
-    text-decoration: none;
-  }
-
-  .home :global(svg) {
-    flex: none;
-    width: 6.5rem;
-  }
-
-  /* ---- Buttons ----------------------------------------------------------- */
-  .button {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.7rem 1.35rem;
-    border: 1px solid transparent;
-    border-radius: 5rem;
-    background: var(--primary);
-    box-shadow: 0 6px 24px #d0000059;
-    color: #fff;
-    font-weight: 700;
-    text-decoration: none;
-    white-space: nowrap;
-    transition:
-      transform 0.2s var(--ease),
-      background 0.2s;
-  }
-
-  .button:hover {
-    background: #e41212;
-    transform: translateY(-1px);
-  }
-
-  .button.small {
-    padding: 0.45rem 1rem;
-    font-size: 0.9rem;
-    box-shadow: none;
-  }
-
-  .button.ghost {
-    border-color: #ffffff2e;
-    background: #ffffff0d;
-    box-shadow: none;
-  }
-
-  .button.ghost:hover {
-    background: #ffffff1f;
-  }
-
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-  }
-
-  /* ---- Page ------------------------------------------------------------ */
-  .about-page {
-    max-width: 68rem;
-    margin: 0 auto;
-    padding: 0 1rem 2rem;
-    color: var(--text);
-    line-height: 1.65;
-  }
-
-  a {
-    color: #fff;
-    text-decoration-color: #fff6;
-    text-underline-offset: 0.22em;
-  }
-
-  a:hover {
-    text-decoration-color: var(--crust);
-  }
-
-  p {
-    margin: 0 0 1rem;
-  }
-
-  h1,
-  h2 {
-    font-family: var(--round);
-    color: #fff;
-    letter-spacing: -0.02em;
-  }
-
-  /* ---- Hero ------------------------------------------------------------ */
-  .hero {
-    display: grid;
-    grid-template-columns: 1.15fr 1fr;
-    align-items: center;
-    gap: 3rem;
-    padding: 4.5rem 0 3.5rem;
-  }
-
-  h1 {
-    margin: 0 0 1.25rem;
-    font-size: clamp(2.6rem, 6.5vw, 4.5rem);
-    font-weight: 900;
-    line-height: 1;
-  }
-
-  .lead {
-    max-width: 34rem;
-    margin-bottom: 1.75rem;
-    font-size: 1.15rem;
-    color: #fffe;
-  }
-
-  /* A still of the live pizza, under a warm light. */
-  .hero-pizza {
-    justify-self: center;
-    width: min(100%, 28rem);
-    height: auto;
-    border-radius: 2rem;
-    box-shadow:
-      0 0 0 1px #ffffff1a,
-      0 0 0 12px #ffffff08,
-      0 30px 80px #d0000040,
-      0 20px 50px #0008;
-  }
-
-  /* ---- Facts ----------------------------------------------------------- */
-  .facts {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    margin: 0 0 2rem;
-    border-top: 1px solid var(--line);
-  }
-
-  .facts div {
-    padding: 1.1rem 1.25rem 1.2rem 0;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .facts div:not(:nth-child(3n + 1)) {
-    padding-left: 1.25rem;
-    border-left: 1px solid var(--line);
-  }
-
-  dt {
-    margin-bottom: 0.25rem;
-    color: var(--crust);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-  }
-
-  dd {
-    margin: 0;
-    color: #fff;
-    line-height: 1.45;
-  }
-
-  /* ---- Sections -------------------------------------------------------- */
-  .block {
-    display: grid;
-    grid-template-columns: 17rem 1fr;
-    gap: 2.5rem;
-    padding: 4rem 0;
-    border-bottom: 1px solid var(--line);
-    scroll-margin-top: 4rem;
-  }
-
-  .side {
-    align-self: start;
-    position: sticky;
-    top: 6rem;
-  }
-
-  h2 {
-    margin: 0;
-    font-size: clamp(1.6rem, 3vw, 2.1rem);
-    font-weight: 800;
-    line-height: 1.1;
-  }
-
-  .body {
-    max-width: 40rem;
-    font-size: 1.05rem;
-  }
-
-  .body > :last-child {
-    margin-bottom: 0;
-  }
-
-  kbd {
-    padding: 0.05em 0.45em;
-    border: 1px solid #fff4;
-    border-bottom-width: 2px;
-    border-radius: 0.35em;
-    font: inherit;
-    font-size: 0.85em;
-    font-weight: 600;
-  }
-
-  /* How it works, in three steps. */
-  .steps {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0.75rem;
-    margin: 1.5rem 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .steps li,
-  .tiles li {
-    display: grid;
-    align-content: start;
-    gap: 0.35rem;
-    padding: 1.1rem;
-    border: 1px solid var(--line);
-    border-radius: 1rem;
-    background: #ffffff08;
-    font-size: 0.95rem;
-    line-height: 1.5;
-  }
-
-  .steps svg {
-    width: 2.25rem;
-    height: 2.25rem;
-    margin-bottom: 0.4rem;
-    padding: 0.45rem;
-    border-radius: 0.7rem;
-    background: #d0000026;
-    fill: none;
-    stroke: var(--crust);
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  .steps b,
-  .tiles b {
-    color: #fff;
-  }
-
-  .steps span,
-  .tiles span {
-    color: var(--muted);
-  }
-
-  /* The four things to change, two by two. */
-  .tiles {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.75rem;
-    margin: 1.5rem 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .tiles .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    margin-top: 0.15rem;
-  }
-
-  .chips span {
-    padding: 0.15rem 0.6rem;
-    border-radius: 5rem;
-    background: #ffffff14;
-    color: #fffd;
-    font-size: 0.8rem;
-    font-weight: 600;
-  }
-
-  /* The story, as a line through the years. */
-  .timeline {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .timeline li {
-    position: relative;
-    padding: 0 0 1.75rem 2rem;
-    border-left: 2px solid #ffffff1f;
-  }
-
-  .timeline li:last-child {
-    padding-bottom: 0;
-    border-left-color: transparent;
-  }
-
-  .timeline li::before {
-    content: '';
-    position: absolute;
-    top: 0.3rem;
-    left: -0.5rem;
-    width: 0.9rem;
-    height: 0.9rem;
-    border: 3px solid #140802;
-    border-radius: 50%;
-    background: var(--crust);
-    box-shadow: 0 0 0 1px var(--crust);
-  }
-
-  .timeline li:last-child::before {
-    background: var(--primary);
-    box-shadow:
-      0 0 0 1px var(--primary),
-      0 0 16px var(--primary);
-  }
-
-  .when {
-    display: block;
-    margin-bottom: 0.2rem;
-    color: #fff;
-    font-family: var(--round);
-    font-size: 1.15rem;
-    font-weight: 800;
-  }
-
-  .timeline p {
-    margin: 0;
-  }
-
-  /* The 2021 pizzas, wider than the text, scrolling sideways on small screens. */
-  .gallery {
-    margin: 0;
-    padding: 3rem 0 4rem;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .gallery ul {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 0.9rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .gallery img {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: 50%;
-    box-shadow:
-      0 0 0 1px #ffffff1a,
-      0 14px 30px #0007;
-    transition: transform 0.35s var(--ease);
-  }
-
-  .gallery li:hover img {
-    transform: scale(1.05) rotate(-4deg);
-  }
-
-  .gallery li span {
-    display: block;
-    margin-top: 0.7rem;
-    color: var(--muted);
-    font-size: 0.8rem;
-    line-height: 1.35;
-    text-align: center;
-  }
-
-  figcaption {
-    margin-top: 1.5rem;
-    color: var(--muted);
-    font-size: 0.85rem;
-    text-align: center;
-  }
-
-  /* Questions that fold open. */
-  .faq details {
-    border-bottom: 1px solid var(--line);
-  }
-
-  .faq details:first-child {
-    border-top: 1px solid var(--line);
-  }
-
-  .faq summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 1.1rem 0;
-    color: #fff;
-    font-weight: 700;
-    cursor: pointer;
-    list-style: none;
-  }
-
-  .faq summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .faq summary::after {
-    content: '+';
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 1.75rem;
-    height: 1.75rem;
-    border-radius: 50%;
-    background: #ffffff12;
-    color: var(--crust);
-    font-size: 1.2rem;
-    font-weight: 500;
-    line-height: 1;
-    transition: transform 0.25s var(--ease);
-  }
-
-  .faq details[open] summary::after {
-    transform: rotate(45deg);
-  }
-
-  .faq details p {
-    margin: -0.25rem 0 1.25rem;
-    color: var(--muted);
-  }
-
-  /* ---- Closing --------------------------------------------------------- */
-  .finale {
-    display: grid;
-    justify-items: center;
-    gap: 1.25rem;
-    margin: 4rem 0 2rem;
-    padding: 3.5rem 1.5rem;
-    border: 1px solid var(--line);
-    border-radius: 2rem;
-    background:
-      radial-gradient(70% 90% at 50% 0%, #d0000033, transparent 70%),
-      #ffffff06;
-    text-align: center;
-  }
-
-  .finale :global(svg) {
-    width: 9rem;
-  }
-
-  .finale h2 {
-    max-width: 22rem;
-  }
-
-  .foot {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.5rem 1.5rem;
-    max-width: 68rem;
-    margin: 0 auto;
-    padding: 1.5rem 1rem 2.5rem;
-    color: var(--muted);
-    font-size: 0.85rem;
-  }
-
-  .foot a {
-    color: var(--muted);
-  }
-
-  /* ---- Smaller screens ------------------------------------------------- */
-  @media (max-width: 860px) {
-    .hero {
-      grid-template-columns: 1fr;
-      gap: 2.5rem;
-      padding: 2.5rem 0 2.5rem;
-    }
-
-    .hero-pizza {
-      grid-row: 1;
-      width: min(72vw, 20rem);
-    }
-
-    .block {
-      grid-template-columns: 1fr;
-      gap: 1.25rem;
-      padding: 3rem 0;
-    }
-
-    .side {
-      position: static;
-    }
-
-    .steps {
-      grid-template-columns: 1fr;
-    }
-
-    .facts {
-      grid-template-columns: repeat(2, 1fr);
-    }
-
-    .facts div:not(:nth-child(3n + 1)) {
-      padding-left: 0;
-      border-left: 0;
-    }
-
-    .facts div:nth-child(even) {
-      padding-left: 1rem;
-      border-left: 1px solid var(--line);
-    }
-
-    /* The pizzas scroll sideways rather than shrinking to crumbs. */
-    .gallery ul {
-      display: flex;
-      gap: 1rem;
-      margin: 0 -1rem;
-      padding: 0.5rem 1rem 1rem;
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      scroll-padding-inline: 1rem;
-      scrollbar-width: none;
-    }
-
-    .gallery li {
-      flex: none;
-      width: 9.5rem;
-      scroll-snap-align: start;
-    }
-  }
-
-  @media (max-width: 520px) {
-    .tiles {
-      grid-template-columns: 1fr;
-    }
-
-    dd {
-      font-size: 0.92rem;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .button,
-    .gallery img {
-      transition: none;
-    }
+  .wrap { width: min(1152px, 88%); margin-inline: auto; }
+  a { color: inherit; text-decoration-thickness: .08em; text-underline-offset: .18em; }
+  a:hover { text-decoration-thickness: .15em; }
+  a:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 5px; }
+  header, nav, footer .wrap { display: flex; align-items: center; justify-content: space-between; }
+  header { border-bottom: 1px solid var(--line); padding-block: 1.25rem; color: var(--heading); }
+  header a, footer a, .play, .archive a { text-decoration: none; font-weight: 680; }
+  nav { gap: clamp(1rem, 3vw, 2.75rem); }
+  nav a:hover, .source:hover, footer a:hover { text-decoration: underline; }
+  .source span { font-size: 1.15em; }
+  .logo { display: flex; width: 7.5rem; }
+  .logo :global(svg) { width: 100%; }
+
+  .hero, .split { display: grid; grid-template-columns: 44% 1fr; align-items: center; gap: 6%; }
+  .hero { grid-template-columns: 45% 1fr; gap: 2%; padding-block: clamp(3rem, 5vw, 5rem) clamp(4rem, 7vw, 6.5rem); }
+  h1, h2, h3, p { margin: 0; }
+  h1, h2 { font-weight: 900; letter-spacing: -.04em; word-spacing: .035em; line-height: .97; text-wrap: balance; }
+  h1, .story h2, .questions h2 { color: var(--heading); }
+  h1 { font-size: clamp(4.3rem, 8.2vw, 6.9rem); line-height: .91; }
+  h1 em { color: var(--accent); font-family: Georgia, serif; font-size: 1.17em; letter-spacing: -.055em; }
+  h2 { font-size: clamp(2.6rem, 5vw, 4.5rem); }
+  p { font-size: clamp(1rem, 1.4vw, 1.16rem); line-height: 1.6; }
+  p + p, h2 + p { margin-top: 1.2rem; }
+  .hero p { max-width: 23em; margin: 1.5rem 0 1.8rem; }
+  .play {
+    display: inline-flex; align-items: center; gap: .75rem; padding: 1rem 1.6rem; border-radius: 3rem;
+    background: var(--heading); color: var(--paper); font-weight: 750;
+  }
+  .play:hover { transform: translateY(-2px); }
+  .box { display: block; }
+  img, picture { width: 100%; display: block; height: auto; }
+  .box img { transition: transform .45s var(--ease); }
+  @media (hover:hover) and (prefers-reduced-motion: no-preference) {
+    .box:hover img { transform: rotate(3deg) scale(1.035); }
+  }
+
+  .blue { background: var(--primary); color: var(--cream); }
+  .blue::before {
+    content: ''; display: block; height: 24px;
+    background: repeating-conic-gradient(var(--cream) 0 25%, transparent 0 50%) 50% / 24px 24px;
+  }
+  .split, .story { padding-block: clamp(4rem, 7vw, 7rem); }
+  .story .split { padding: 0; align-items: start; }
+  .story h3 { margin: 4rem 0 1.4rem; font-size: 1.45rem; letter-spacing: -.04em; }
+  .archive { display: grid; grid-template-columns: repeat(6,1fr); list-style: none; gap: 1.2rem; padding: 0; margin: 0; }
+  .archive a { display: block; font-size: .9rem; line-height: 1.3; }
+  .archive picture { border-radius: 16px; overflow: hidden; margin-bottom: .8rem; }
+  .archive img { transition: transform .45s var(--ease); }
+  @media (hover:hover) and (prefers-reduced-motion: no-preference) {
+    .archive a:hover img { transform: scale(1.15); }
+  }
+  .questions { border-top: 1px solid var(--line); align-items: start; }
+  details { border-bottom: 1px solid var(--line); }
+  summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.1rem 0; cursor: pointer; font-size: 1.14rem; font-weight: 700; line-height: 1.3; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: '+'; font-size: 1.5rem; font-weight: 450; }
+  details[open] summary::after { content: '−'; }
+  details p { font-size: 1rem; padding-bottom: 1.25rem; }
+  footer .wrap { padding-block: 3rem; gap: 1.5rem; font-size: .92rem; }
+  footer .logo { width: 9rem; }
+
+  @media (max-width: 900px) {
+    .archive { grid-template-columns: repeat(3,1fr); }
+  }
+  @media (max-width: 760px) {
+    .wrap { width: min(89%, 34rem); }
+    header { padding-block: 1rem; font-size: .9rem; }
+    .logo { width: 6rem; }
+    .source { display: none; }
+    .hero, .split { grid-template-columns: 1fr; gap: 2rem; }
+    .hero { text-align: center; padding-block: 2.6rem; }
+    h1 { font-size: clamp(3rem, 14vw, 5rem); }
+    h1 br:first-child { display: none; }
+    .hero p { margin: 1.3rem auto; max-width: 21rem; }
+    .play { padding: .8rem 1.2rem; }
+    .box { width: min(100%, 420px); justify-self: center; }
+    .blue .split div { order: -1; }
+    .story h3 { margin-top: 2.4rem; }
+    .archive { gap: 1rem .7rem; }
+    .archive a { font-size: .8rem; }
+    footer .wrap { flex-direction: column; }
+  }
+  @media (max-width: 410px) {
+    header { font-size: .78rem; }
+    nav { gap: .8rem; }
+    .logo { width: 5.25rem; }
+    .archive { grid-template-columns: repeat(2,1fr); }
   }
 </style>

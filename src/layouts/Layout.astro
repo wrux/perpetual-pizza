@@ -170,41 +170,6 @@ structuredData['@graph'].push({
   </body>
 </html>
 
-<script>
-  const fullscreenButton = document.getElementById('toggle-fullscreen');
-
-  function toggleFullScreen() {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen();
-    } else if (document.exitFullscreen) {
-      document.exitFullscreen();
-    }
-  }
-
-  // Only the pizza page has a fullscreen button, and only there does F mean fullscreen.
-  if (fullscreenButton) document.addEventListener(
-    'keydown',
-    (event) => {
-      const target = event.target as HTMLElement | null;
-      if (target && ['INPUT', 'SELECT', 'BUTTON', 'TEXTAREA'].includes(target.tagName)) return;
-      if (['Enter', 'f'].includes(event.key)) toggleFullScreen();
-    },
-    false,
-  );
-
-  document.addEventListener(
-    'fullscreenchange',
-    () => {
-      const isFullscreen = !document.fullscreenElement;
-      document.body.classList.toggle('is-fullscreen', !isFullscreen);
-      fullscreenButton?.classList.toggle('open', !isFullscreen);
-    },
-    false,
-  );
-
-  fullscreenButton?.addEventListener('click', toggleFullScreen);
-</script>
-
 <style is:global>
   :root {
     /* The brand: electric cobalt, pizza cream and tomato red. */
